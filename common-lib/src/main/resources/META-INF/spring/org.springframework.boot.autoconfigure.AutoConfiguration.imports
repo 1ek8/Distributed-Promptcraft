@@ -1,0 +1,2 @@
+com.promptcraft.common.config.SharedSecurityAutoConfiguration
+com.promptcraft.common.config.SharedExceptionAutoConfiguration
