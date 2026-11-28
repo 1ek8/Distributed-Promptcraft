@@ -1,0 +1,19 @@
+server:
+  port: 9050
+  servlet:
+    context-path: /account
+
+spring:
+  application:
+    name: account-service
+  datasource:
+    url: jdbc:postgresql://localhost:9010/promptcraft_account
+    username: user
+    password: password
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+jwt:
+  secret-key: my-jwt-secret-key-which-is-hopefully-256-bits-long
