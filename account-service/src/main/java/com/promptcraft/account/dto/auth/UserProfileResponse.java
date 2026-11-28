@@ -1,7 +1,7 @@
 package com.promptcraft.account.dto.auth;
 
 public record UserProfileResponse(
-        Long Id,
+        Long id,
         String username,
         String name,
         String avatarUrl
