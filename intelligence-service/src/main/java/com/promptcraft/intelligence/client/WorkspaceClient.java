@@ -1,5 +1,6 @@
 package com.promptcraft.intelligence.client;
 
+import com.promptcraft.common.client.HttpRetry;
 import com.promptcraft.common.dto.FileContentDto;
 import com.promptcraft.common.dto.FileTreeDto;
 import com.promptcraft.common.dto.ProjectDto;
@@ -28,10 +29,10 @@ public class WorkspaceClient {
      */
     public ProjectDto getProject(Long projectId) {
         try {
-            ApiResponse<ProjectDto> response = workspaceRestClient.get()
+            ApiResponse<ProjectDto> response = HttpRetry.get(() -> workspaceRestClient.get()
                     .uri("/workspace/internal/v1/projects/{id}", projectId)
                     .retrieve()
-                    .body(new ParameterizedTypeReference<ApiResponse<ProjectDto>>() {});
+                    .body(new ParameterizedTypeReference<ApiResponse<ProjectDto>>() {}), 2, 200);
             return response != null ? response.getData() : null;
         } catch (HttpClientErrorException.Forbidden e) {
             throw new AccessDeniedException("You do not have access to this project");
@@ -51,8 +52,9 @@ public class WorkspaceClient {
             if (authorization != null) {
                 spec = spec.header(HttpHeaders.AUTHORIZATION, authorization);
             }
-            ApiResponse<FileTreeDto> response = spec.retrieve()
-                    .body(new ParameterizedTypeReference<ApiResponse<FileTreeDto>>() {});
+            final RestClient.RequestHeadersSpec<?> treeSpec = spec;
+            ApiResponse<FileTreeDto> response = HttpRetry.get(() -> treeSpec.retrieve()
+                    .body(new ParameterizedTypeReference<ApiResponse<FileTreeDto>>() {}), 2, 200);
             return response != null && response.getData() != null
                     ? response.getData() : new FileTreeDto(List.of());
         } catch (HttpClientErrorException.Forbidden e) {
@@ -75,8 +77,9 @@ public class WorkspaceClient {
             if (authorization != null) {
                 spec = spec.header(HttpHeaders.AUTHORIZATION, authorization);
             }
-            ApiResponse<FileContentDto> response = spec.retrieve()
-                    .body(new ParameterizedTypeReference<ApiResponse<FileContentDto>>() {});
+            final RestClient.RequestHeadersSpec<?> contentSpec = spec;
+            ApiResponse<FileContentDto> response = HttpRetry.get(() -> contentSpec.retrieve()
+                    .body(new ParameterizedTypeReference<ApiResponse<FileContentDto>>() {}), 2, 200);
             return response != null && response.getData() != null ? response.getData().content() : "";
         } catch (HttpClientErrorException.Forbidden e) {
             throw new AccessDeniedException("You do not have access to this project");

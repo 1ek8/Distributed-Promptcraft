@@ -19,7 +19,7 @@ picking this up after a context reset, read in this order:
 ## 60-second catch-up
 
 - **Monorepo of services**, each an independent Spring Boot app under its own folder.
-- **Implemented:** `common-lib`, `account-service`, `workspace-service`.
+- **Implemented:** `common-lib`, `account-service`, `workspace-service`, `intelligence-service`.
 - **Generated but empty:** `config-service`, `discovery-service`, `api-gateway`, `intelligence-service`.
 - **Ports:** account `9050` (context `/account`), workspace `9020` (`/workspace`).
 - **Data:** `promptcraft_account` and `promptcraft_workspace` in one Postgres container but
@@ -40,7 +40,7 @@ picking this up after a context reset, read in this order:
 | `common-lib` | done | security, error handling, enums, shared DTOs, auto-config |
 | `account-service` | done (v1 parity) | auth, users, plans, subscriptions, Stripe, internal user/plan API |
 | `workspace-service` | done (v1 parity) | projects, files (MinIO), members/roles, plan-limited creation, preview deploy |
-| `intelligence-service` | scaffold only | chat/AI not implemented yet |
+| `intelligence-service` | done (v1 parity) | streaming chat, read_files tool, chat events, token usage and daily limits |
 | `api-gateway` | scaffold only | routing/JWT at the edge not implemented yet |
 | `config-service` | scaffold only | config still local per service |
 | `discovery-service` | scaffold only | no Eureka usage yet |

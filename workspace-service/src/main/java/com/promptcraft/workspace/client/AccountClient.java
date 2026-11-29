@@ -2,6 +2,7 @@ package com.promptcraft.workspace.client;
 
 import com.promptcraft.common.dto.PlanDto;
 import com.promptcraft.common.dto.UserDto;
+import com.promptcraft.common.client.HttpRetry;
 import com.promptcraft.common.error.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,10 +26,10 @@ public class AccountClient {
      */
     public PlanDto getCurrentPlan() {
 
-        ApiResponse<PlanDto> response = accountRestClient.get()
+        ApiResponse<PlanDto> response = HttpRetry.get(() -> accountRestClient.get()
                 .uri("/account/internal/v1/billing/current-plan")
                 .retrieve()
-                .body(new ParameterizedTypeReference<ApiResponse<PlanDto>>() {});
+                .body(new ParameterizedTypeReference<ApiResponse<PlanDto>>() {}), 2, 200);
 
         if (response == null || response.getData() == null) {
             log.warn("Account service returned no plan for the current user");
@@ -41,12 +42,12 @@ public class AccountClient {
     public Optional<UserDto> getUserByUsername(String username) {
 
         try {
-            ApiResponse<UserDto> response = accountRestClient.get()
+            ApiResponse<UserDto> response = HttpRetry.get(() -> accountRestClient.get()
                     .uri(uri -> uri.path("/account/internal/v1/users/by-username")
                             .queryParam("username", username)
                             .build())
                     .retrieve()
-                    .body(new ParameterizedTypeReference<ApiResponse<UserDto>>() {});
+                    .body(new ParameterizedTypeReference<ApiResponse<UserDto>>() {}), 2, 200);
 
             return Optional.ofNullable(response).map(ApiResponse::getData);
         } catch (HttpClientErrorException.NotFound e) {
@@ -57,10 +58,10 @@ public class AccountClient {
     public Optional<UserDto> getUserById(Long userId) {
 
         try {
-            ApiResponse<UserDto> response = accountRestClient.get()
+            ApiResponse<UserDto> response = HttpRetry.get(() -> accountRestClient.get()
                     .uri("/account/internal/v1/users/{id}", userId)
                     .retrieve()
-                    .body(new ParameterizedTypeReference<ApiResponse<UserDto>>() {});
+                    .body(new ParameterizedTypeReference<ApiResponse<UserDto>>() {}), 2, 200);
 
             return Optional.ofNullable(response).map(ApiResponse::getData);
         } catch (HttpClientErrorException.NotFound e) {

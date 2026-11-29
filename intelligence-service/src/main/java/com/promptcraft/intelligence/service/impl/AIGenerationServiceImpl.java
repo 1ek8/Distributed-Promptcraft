@@ -59,6 +59,8 @@ public class AIGenerationServiceImpl implements AIGenerationService {
         Long userId = authUtil.getCurrentUserId();
         ChatSession chatSession = createChatSessionIfNotExists(projectId, userId);
 
+        log.info("chat.stream.start projectId={} userId={}", projectId, userId);
+
         String authorization = currentAuthorization();
 
         Map<String, Object> advisorParams = Map.of(
@@ -106,8 +108,10 @@ public class AIGenerationServiceImpl implements AIGenerationService {
                     Schedulers.boundedElastic().schedule(() ->
                             finalizeChats(chatSession, message, fullText, duration, usageRef.get(), authorization));
                 })
-                .doOnError(error -> log.error("Error during streaming for projectId {}: {}",
+                .doOnError(error -> log.error("chat.stream.error projectId={} message={}",
                         projectId, error.getMessage(), error))
+                .doOnCancel(() -> log.warn("chat.stream.cancelled projectId={} userId={}",
+                        projectId, userId))
                 .map(response -> {
                     if (response.getResults() == null || response.getResults().isEmpty()) {
                         return new StreamResponse("");
@@ -156,6 +160,14 @@ public class AIGenerationServiceImpl implements AIGenerationService {
                 .forEach(e -> workspaceClient.saveFile(projectId, e.getFilePath(), e.getContent(), authorization));
 
         chatEventRepository.saveAll(events);
+
+        long fileEdits = events.stream()
+                .filter(e -> e.getChatEventType() == ChatEventType.FILE_EDIT)
+                .count();
+
+        log.info("chat.stream.finalized projectId={} durationSeconds={} events={} fileEdits={} tokens={}",
+                projectId, duration, events.size(), fileEdits,
+                usage != null ? usage.getTotalTokens() : 0);
 
         if (usage != null) {
             usageService.recordTokenUsage(chatSession.getId().getUserId(), usage.getTotalTokens());

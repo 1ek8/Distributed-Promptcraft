@@ -21,6 +21,13 @@ Last updated: 2026-11-30 (after `770e1f7`).
 | `0b12002` | files: MinIO storage + starter template copy |
 | `32e6564` | members and roles, account user lookup |
 | `770e1f7` | preview deploy onto runner pods + Redis routes |
+| `856c02a` | workspace internal project/tree/save endpoints |
+| `f7a9352` | AI provider switched to OpenCode Go (`deepseek-v4.1-flash`) |
+| `40bbb6f` | chat sessions and history |
+| `f3fd2a4` | streaming chat over SSE |
+| `8ae05d8` | `read_files` tool, event parsing, file writes via workspace |
+| `a145565` | token usage tracking and daily 429 limits |
+| (hardening) | timeouts, retries, cancellation logging, first tests |
 
 ## Done
 
@@ -31,11 +38,13 @@ Last updated: 2026-11-30 (after `770e1f7`).
 - [x] workspace-service: project CRUD (soft delete), files in MinIO + starter template,
       members/roles with permission checks, plan-limited creation, preview deploy + Redis routes
 - [x] Cross-service call pattern (RestClient + JWT forwarding + envelope unwrapping)
+- [x] intelligence-service: chat sessions/history, SSE streaming, file tools, file writes,
+      usage tracking and daily limits on OpenCode Go
+- [x] Hardening: client timeouts, GET retries, stream cancellation logging, parser/mapper tests
 
 ## Next (in order)
 
-1. **intelligence-service** — chat sessions/messages/events, SSE streaming, code-gen tools,
-   usage tracking; clients to account (plan/token limits) and workspace (file tree).
+1. ~~intelligence-service~~ — done. (Follow-up: replace the direct HTTP file save with the saga.)
 2. **Kafka + SAGA** — `FileStoreRequestEvent`/`FileStoreResponseEvent`, workspace consumer with
    idempotency table, intelligence status handler (`PENDING → CONFIRMED/FAILED`).
 3. **api-gateway** — routes `/api/v1/account|workspace|intelligence/**`, edge JWT, CORS,
@@ -65,6 +74,10 @@ Last updated: 2026-11-30 (after `770e1f7`).
 | Deploy waits for Vite to answer before returning | prevents the proxy serving 502 on first load |
 | `setsid nohup` for the dev server | it must survive the `kubectl exec` session closing |
 | `RestClient.builder()` static factory | Boot 4 does not auto-configure `RestClient.Builder` without an extra starter |
+| OpenCode Go endpoint `.../inference/go/openai` | pay-as-you-go endpoint rejects Go keys with "insufficient balance" |
+| Send `x-opencode-session` on AI calls | Go rejects requests without it (rest/webclient customizers add it) |
+| Default model `deepseek-v4.1-flash` | strong code/tool use at low allowance cost; override with `AI_MODEL` |
+| Token passed explicitly to tools and finalizer | tool calls and background saves run off the request thread, where the request context is empty |
 | Pin both `okhttp` and `okhttp-jvm` 5.1.0 | MinIO 8.6.0 needs OkHttp 5, whose JVM classes are a separate artifact |
 | JWT forwarding via `RequestContextHolder` | the raw token is not stored in the security context; the header is |
 
