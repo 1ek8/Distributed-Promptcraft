@@ -1,0 +1,118 @@
+# Local development runbook
+
+## Prerequisites
+
+- JDK 21 (`/usr/libexec/java_home -v 21`); the shell default may be newer — use 21 for builds:
+  `export JAVA_HOME=$(/usr/libexec/java_home -v 21)`
+- Docker Desktop running
+- `kind` cluster named `promptcraft` (for preview deploy only)
+- `kubectl` pointing at `kind-promptcraft`
+
+## Infrastructure
+
+```bash
+# started containers (they do NOT auto-start after a Docker restart in practice)
+docker start pgvector-db-promptcraft minio-promptcraft
+docker ps --format '{{.Names}} | {{.Status}}'
+```
+
+| Container | Port | Credentials |
+|---|---|---|
+| `pgvector-db-promptcraft` | 9010 | `user` / `password`, db `pgvector-test` (default) |
+| `minio-promptcraft` | 9000 (api), 9001 (console) | `minioadmin` / `minioadmin123` |
+| kind node | — | cluster `promptcraft` |
+
+### Databases (one per service)
+
+```bash
+docker exec pgvector-db-promptcraft psql -U user -d postgres -c "CREATE DATABASE promptcraft_account;"
+docker exec pgvector-db-promptcraft psql -U user -d postgres -c "CREATE DATABASE promptcraft_workspace;"
+```
+
+### MinIO buckets
+
+- `starter` must contain the folder `react-vite-tailwind-daisyui-starter/` (the project scaffold).
+  It already exists in the local container.
+- `projects` is where each project's files are copied to `projects/<projectId>/...`.
+
+## Secrets
+
+Repo-root `.env` (gitignored), loaded per service with `optional:file:../.env[.properties]`:
+
+```
+STRIPE_TEST_SECRET_KEY=sk_test_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+```
+
+Verify it is ignored: `git check-ignore -v .env`.
+
+## Running services
+
+```bash
+cd account-service   && ./mvnw spring-boot:run    # :9050 /account
+cd workspace-service  && ./mvnw spring-boot:run   # :9020 /workspace
+```
+
+Each starts only if its database exists. Hibernate runs `ddl-auto: update`.
+
+### Required port-forwards (local only)
+
+Workspace runs on the host but Redis and the proxy live in the kind cluster:
+
+```bash
+kubectl -n promptcraft-apps port-forward svc/redis-service 6379:6379
+kubectl -n promptcraft-apps port-forward svc/promptcraft-proxy-svc 8090:80
+```
+
+## Smoke tests
+
+```bash
+# account
+curl -s -X POST localhost:9050/account/auth/signup \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"a@b.com","name":"Aniket","password":"password123"}'
+
+TOKEN=$(curl -s -X POST localhost:9050/account/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"a@b.com","password":"password123"}' \
+  | python3 -c "import sys,json;print(json.load(sys.stdin)['data']['token'])")
+
+curl -s localhost:9050/account/auth/me -H "Authorization: Bearer $TOKEN"
+curl -s localhost:9050/account/plans -H "Authorization: Bearer $TOKEN"
+
+# workspace
+curl -s -X POST localhost:9020/workspace/projects \
+  -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" \
+  -d '{"name":"demo"}'
+
+curl -s localhost:9020/workspace/projects -H "Authorization: Bearer $TOKEN"
+
+# files (after creation, the starter template is copied)
+curl -s "localhost:9020/workspace/projects/1/files" -H "Authorization: Bearer $TOKEN"
+curl -s "localhost:9020/workspace/projects/1/files/content?path=index.html" -H "Authorization: Bearer $TOKEN"
+
+# preview
+curl -s -X POST localhost:9020/workspace/projects/1/deploy -H "Authorization: Bearer $TOKEN"
+curl -s -H "Host: project-1.appforge.preview.byaniket.site" localhost:8090/
+```
+
+## Common failures
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `APPLICATION FAILED TO START` … `Unable to determine Dialect` | Postgres container stopped | `docker start pgvector-db-promptcraft` |
+| `required a bean of type RestClient.Builder` | RestClient auto-config starter absent | use `RestClient.builder()` (current approach) |
+| `cannot access okhttp3.HttpUrl` | OkHttp 5 splits JVM classes | keep `okhttp` **and** `okhttp-jvm` deps |
+| `no qualifying bean of type JwtAuthFilter` | common-lib auto-config not loaded | `./mvnw install` in `common-lib`, then rebuild service |
+| `403` instead of `401` on protected endpoints | no authentication entry point configured | expected; filter denies unauthenticated requests |
+| `401 Bad credentials` on login | user not in **this** service's database | seed/sign up against the right service |
+| Preview 404 from proxy | Redis route missing | ensure port-forward is up and deploy registered `route:<host>` |
+| Deploy says "No idle runners" | all runner pods claimed | `kubectl -n promptcraft-apps get pods -L status` |
+
+## Compile-only checks
+
+```bash
+cd common-lib       && ./mvnw -q install -DskipTests
+cd account-service  && ./mvnw -q compile
+cd workspace-service && ./mvnw -q compile
+```

@@ -1,0 +1,91 @@
+# Status, roadmap and decisions
+
+Last updated: 2026-11-30 (after `770e1f7`).
+
+## Commit history (newest last)
+
+| Commit | What it established |
+|---|---|
+| `10ee75f` | scaffolded all seven modules |
+| `a898d8a` | `common-lib` with shared security, errors, enums |
+| `5ecad17` | auto-configuration + `.imports` registration |
+| `956eb44` | account user model, datasource, JWT config |
+| `e08e595` | account auth services (signup/login), `JwtUserPrincipal` |
+| `0a7f7e2` | account auth controller, JWT-based `/me` |
+| `11d5bde` | account stateless security config |
+| `b12f484` | lowercase `id` in profile/plan responses |
+| `e3a141f` | billing: plans, subscriptions, Stripe, webhooks |
+| `bb98c2d` | internal plan API for other services |
+| `0238ba5` | workspace projects + `ProjectMember` model (userId, no User entity) |
+| `27b4c29` | project limit enforcement via account call, JWT forwarding |
+| `0b12002` | files: MinIO storage + starter template copy |
+| `32e6564` | members and roles, account user lookup |
+| `770e1f7` | preview deploy onto runner pods + Redis routes |
+
+## Done
+
+- [x] Module scaffolding (7 modules)
+- [x] Shared library: JWT filter/util, error envelope, exceptions, enums, `PlanDto`, `UserDto`
+- [x] account-service: signup/login/me, plans, subscriptions, Stripe checkout/portal/webhook,
+      internal user + plan endpoints
+- [x] workspace-service: project CRUD (soft delete), files in MinIO + starter template,
+      members/roles with permission checks, plan-limited creation, preview deploy + Redis routes
+- [x] Cross-service call pattern (RestClient + JWT forwarding + envelope unwrapping)
+
+## Next (in order)
+
+1. **intelligence-service** — chat sessions/messages/events, SSE streaming, code-gen tools,
+   usage tracking; clients to account (plan/token limits) and workspace (file tree).
+2. **Kafka + SAGA** — `FileStoreRequestEvent`/`FileStoreResponseEvent`, workspace consumer with
+   idempotency table, intelligence status handler (`PENDING → CONFIRMED/FAILED`).
+3. **api-gateway** — routes `/api/v1/account|workspace|intelligence/**`, edge JWT, CORS,
+   public-route allowlist.
+4. **config-service + discovery-service** — externalized config with `local`/`k8s` profiles;
+   Eureka for local dev.
+5. **Frontend integration** — `VITE_API_URL` → gateway, paths `/api/v1/...`, nginx container.
+6. **k8s manifests for v2** — namespaces, stateful deps, deployments + probes, ingress,
+   network policies, runner pool, proxy. (The currently running kind cluster uses **v1's**
+   manifests; v2 has none yet.)
+7. **GKE** — Artifact Registry, cluster, ingress/TLS/DNS, secrets.
+8. **CI/CD** — Jib build/push, Workload Identity Federation, per-service path filters, rollout.
+9. **Hardening** — README architecture diagram, runbook, saga idempotency test, cost notes.
+
+## Decisions log
+
+| Decision | Why |
+|---|---|
+| New repo, monorepo of services | clean v2 history; per-service CI path filters; matches how the course structured it |
+| `RestClient` instead of Feign | avoids adding Spring Cloud to workspace; same job with no extra dependency |
+| `ProjectMember` stores `userId`, no `User` entity | user records belong to account's database; cross-service JPA relations are impossible |
+| Role stored as `@Enumerated(STRING)` | readable DB rows; safe because schema is new |
+| Kept the `ApiResponse` envelope | the existing React frontend already unwraps `{data:...}` |
+| Plan limits decided in account, enforced in workspace | account owns billing; workspace owns project counts |
+| Limit check is **fail-open** when the plan is null | preferring availability; revisit if billing correctness matters more |
+| Route TTL of 6 hours | stale preview routes disappear if a pod dies |
+| Deploy waits for Vite to answer before returning | prevents the proxy serving 502 on first load |
+| `setsid nohup` for the dev server | it must survive the `kubectl exec` session closing |
+| `RestClient.builder()` static factory | Boot 4 does not auto-configure `RestClient.Builder` without an extra starter |
+| Pin both `okhttp` and `okhttp-jvm` 5.1.0 | MinIO 8.6.0 needs OkHttp 5, whose JVM classes are a separate artifact |
+| JWT forwarding via `RequestContextHolder` | the raw token is not stored in the security context; the header is |
+
+## Known gaps / TODOs
+
+- **No fail-closed option** for the plan lookup; account downtime lets project creation through.
+- **No caching** of the plan; every create makes one HTTP call.
+- **JWT forwarding only works on request threads**; Kafka consumers will need another mechanism.
+- **No `Preview` entity/repository**; deploy state lives in pod labels + Redis only.
+- **No undeploy endpoint**; routes expire via TTL instead of explicit deletion.
+- **No tests** in v2 yet (no unit or integration tests).
+- **No gateway/config/discovery** wiring; services are called directly on their ports.
+- **k8s manifests not in v2**; local cluster still runs v1's.
+- `intelligence-service` is an empty scaffold.
+
+## How to resume after a context reset
+
+1. Read `docs/README.md` and this file.
+2. `git log --oneline | head -20` to see where the code is.
+3. `docker start pgvector-db-promptcraft minio-promptcraft` if infra is down.
+4. Start account (9050) and workspace (9020) per `local-dev.md`.
+5. Run one smoke test from `local-dev.md` to confirm the environment.
+6. Pick the first unchecked item under **Next** and continue with the same rhythm:
+   one layer at a time → compile → run → curl → atomic commit → update this file.
