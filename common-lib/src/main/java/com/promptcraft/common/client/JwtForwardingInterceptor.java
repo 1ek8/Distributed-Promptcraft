@@ -1,4 +1,4 @@
-package com.promptcraft.workspace.client;
+package com.promptcraft.common.client;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpHeaders;
@@ -13,8 +13,7 @@ import java.io.IOException;
 
 /**
  * Copies the caller's Authorization header onto outgoing service calls.
- * Internal services are protected by the same JWT, so without this the
- * account service would answer 403.
+ * Internal services are protected by the same JWT, so without this they answer 403.
  */
 public class JwtForwardingInterceptor implements ClientHttpRequestInterceptor {
 

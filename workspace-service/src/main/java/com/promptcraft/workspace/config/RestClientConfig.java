@@ -1,6 +1,6 @@
 package com.promptcraft.workspace.config;
 
-import com.promptcraft.workspace.client.JwtForwardingInterceptor;
+import com.promptcraft.common.client.JwtForwardingInterceptor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
