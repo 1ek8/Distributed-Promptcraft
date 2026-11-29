@@ -19,3 +19,7 @@ spring:
 
 jwt:
   secret-key: my-jwt-secret-key-which-is-hopefully-256-bits-long
+
+services:
+  account:
+    url: http://localhost:9050

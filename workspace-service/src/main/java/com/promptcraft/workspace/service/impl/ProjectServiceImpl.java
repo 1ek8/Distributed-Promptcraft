@@ -1,8 +1,11 @@
 package com.promptcraft.workspace.service.impl;
 
+import com.promptcraft.common.dto.PlanDto;
 import com.promptcraft.common.enums.ProjectRole;
+import com.promptcraft.common.error.exceptions.BadRequestException;
 import com.promptcraft.common.error.exceptions.ResourceNotFoundException;
 import com.promptcraft.common.security.AuthUtil;
+import com.promptcraft.workspace.client.AccountClient;
 import com.promptcraft.workspace.dto.project.ProjectRequest;
 import com.promptcraft.workspace.dto.project.ProjectResponse;
 import com.promptcraft.workspace.dto.project.ProjectSummaryResponse;
@@ -32,6 +35,7 @@ public class ProjectServiceImpl implements ProjectService {
     ProjectRepository projectRepository;
     ProjectMapper projectMapper;
     ProjectMemberRepository projectMemberRepository;
+    AccountClient accountClient;
 
     private final AuthUtil authUtil;
 
@@ -55,9 +59,16 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     public ProjectResponse createProject(ProjectRequest request) {
 
-        // TODO: enforce the plan limit here once the account client is wired (W3)
-
         Long ownerUserId = authUtil.getCurrentUserId();
+
+        // The account service owns plans, so it decides how many projects a user may have.
+        PlanDto plan = accountClient.getCurrentPlan();
+        int ownedProjects = projectMemberRepository.countProjectOwnedByUser(ownerUserId);
+
+        if (plan != null && plan.maxProjects() != null && ownedProjects >= plan.maxProjects()) {
+            throw new BadRequestException("You have reached the " + plan.name()
+                    + " plan limit of " + plan.maxProjects() + " projects. Upgrade to create more.");
+        }
 
         Project project = Project.builder()
                 .name(request.name())
