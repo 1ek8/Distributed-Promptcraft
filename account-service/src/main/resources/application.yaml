@@ -30,3 +30,7 @@ stripe:
 
 client:
   url: http://localhost:5173/
+
+app:
+  free-tier:
+    max-projects: 3

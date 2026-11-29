@@ -2,6 +2,7 @@ package com.promptcraft.account.service.impl;
 
 import com.promptcraft.common.error.exceptions.ResourceNotFoundException;
 import com.promptcraft.account.dto.subscription.SubscriptionResponse;
+import com.promptcraft.common.dto.PlanDto;
 import com.promptcraft.account.entity.Plan;
 import com.promptcraft.account.entity.Subscription;
 import com.promptcraft.account.entity.User;
@@ -15,6 +16,7 @@ import com.promptcraft.account.service.SubscriptionService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -30,6 +32,10 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     private final SubscriptionMapper subscriptionMapper;
     private final UserRepository userRepository;
     private final PlanRepository planRepository;
+
+    /** Ceiling used when the user has no active subscription. */
+    @Value("${app.free-tier.max-projects:3}")
+    private Integer freeTierMaxProjects;
 
     @Override
     public SubscriptionResponse getCurrentSusbscription() {
@@ -140,6 +146,20 @@ public class SubscriptionServiceImpl implements SubscriptionService {
         subscriptionRepository.save(subscription);
 
         //TODO: notify user via email/notif
+    }
+
+    @Override
+    public PlanDto getCurrentSubscribedPlanByUser() {
+
+        SubscriptionResponse current = getCurrentSusbscription();
+
+        if (current.plan() != null) {
+            var plan = current.plan();
+            return new PlanDto(plan.id(), plan.name(), plan.maxProjects(),
+                    plan.maxTokensPerDay(), plan.maxPreviews());
+        }
+
+        return new PlanDto(null, "Free", freeTierMaxProjects, 0, 0);
     }
 
     private User getUser(Long userId) {
