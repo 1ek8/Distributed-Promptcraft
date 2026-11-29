@@ -29,3 +29,13 @@ minio:
   access-key: ${MINIO_ACCESS_KEY:minioadmin}
   secret-key: ${MINIO_SECRET_KEY:minioadmin123}
   project-bucket: projects
+
+spring.data.redis:
+  host: ${REDIS_HOST:localhost}
+  port: ${REDIS_PORT:6379}
+
+app:
+  preview:
+    namespace: promptcraft-apps
+    domain: appforge.preview.byaniket.site
+    proxy-port: 8090
