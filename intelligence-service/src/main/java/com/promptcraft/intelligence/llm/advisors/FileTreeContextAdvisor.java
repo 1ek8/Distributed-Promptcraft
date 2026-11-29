@@ -31,11 +31,13 @@ public class FileTreeContextAdvisor implements StreamAdvisor {
 
         Map<String, Object> context = request.context();
         Long projectId = Long.parseLong(context.getOrDefault("projectId", 0).toString());
+        Object token = context.get("authToken");
+        String authorization = token != null ? token.toString() : null;
 
-        return chain.nextStream(augmentRequestWithFileTree(request, projectId));
+        return chain.nextStream(augmentRequestWithFileTree(request, projectId, authorization));
     }
 
-    private ChatClientRequest augmentRequestWithFileTree(ChatClientRequest request, Long projectId) {
+    private ChatClientRequest augmentRequestWithFileTree(ChatClientRequest request, Long projectId, String authorization) {
 
         List<Message> incoming = request.prompt().getInstructions();
 
@@ -53,7 +55,7 @@ public class FileTreeContextAdvisor implements StreamAdvisor {
             all.add(systemMessage);
         }
 
-        List<FileNode> fileTree = workspaceClient.getFileTree(projectId).files();
+        List<FileNode> fileTree = workspaceClient.getFileTree(projectId, authorization).files();
         all.add(new SystemMessage("\n\n ----- FILE TREE ------\n\n" + fileTree));
 
         all.addAll(userMessages);

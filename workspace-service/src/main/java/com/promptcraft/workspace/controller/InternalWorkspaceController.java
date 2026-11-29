@@ -1,5 +1,6 @@
 package com.promptcraft.workspace.controller;
 
+import com.promptcraft.workspace.dto.file.FileContentResponse;
 import com.promptcraft.workspace.dto.file.FileTreeResponse;
 import com.promptcraft.workspace.dto.file.SaveFileRequest;
 import com.promptcraft.workspace.dto.project.ProjectSummaryResponse;
@@ -33,6 +34,12 @@ public class InternalWorkspaceController {
     @PreAuthorize("@security.canViewProject(#id)")
     public FileTreeResponse getProjectTree(@PathVariable Long id) {
         return projectFileService.getFileTree(id);
+    }
+
+    @GetMapping("/projects/{id}/files/content")
+    @PreAuthorize("@security.canViewProject(#id)")
+    public FileContentResponse getFileContent(@PathVariable Long id, @RequestParam String path) {
+        return projectFileService.getFileContent(id, path);
     }
 
     @PutMapping("/projects/{id}/files")
