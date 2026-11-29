@@ -16,6 +16,7 @@ import com.promptcraft.workspace.mapper.ProjectMapper;
 import com.promptcraft.workspace.repository.ProjectMemberRepository;
 import com.promptcraft.workspace.repository.ProjectRepository;
 import com.promptcraft.workspace.service.ProjectService;
+import com.promptcraft.workspace.service.ProjectTemplateService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -35,6 +36,7 @@ public class ProjectServiceImpl implements ProjectService {
     ProjectRepository projectRepository;
     ProjectMapper projectMapper;
     ProjectMemberRepository projectMemberRepository;
+    ProjectTemplateService projectTemplateService;
     AccountClient accountClient;
 
     private final AuthUtil authUtil;
@@ -85,7 +87,8 @@ public class ProjectServiceImpl implements ProjectService {
                 .build();
         projectMemberRepository.save(member);
 
-        // TODO: scaffold the project files from the starter template once MinIO is wired (W4)
+        // Give the new project a runnable starting point.
+        projectTemplateService.initializeProjectFromTemplate(project.getId());
 
         return projectMapper.toProjectResponse(project);
     }

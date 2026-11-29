@@ -23,3 +23,9 @@ jwt:
 services:
   account:
     url: http://localhost:9050
+
+minio:
+  url: ${MINIO_URL:http://localhost:9000}
+  access-key: ${MINIO_ACCESS_KEY:minioadmin}
+  secret-key: ${MINIO_SECRET_KEY:minioadmin123}
+  project-bucket: projects
