@@ -34,3 +34,4 @@ client:
 app:
   free-tier:
     max-projects: 3
+    max-tokens-per-day: 50000

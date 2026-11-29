@@ -11,6 +11,7 @@
     import org.springframework.security.access.AccessDeniedException;
     import org.springframework.security.core.userdetails.UsernameNotFoundException;
     import org.springframework.web.bind.MethodArgumentNotValidException;
+    import org.springframework.web.server.ResponseStatusException;
     import org.springframework.web.bind.annotation.ExceptionHandler;
     import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -76,6 +77,14 @@
             ApiError apiError = new ApiError(HttpStatus.UNAUTHORIZED, "Authentication failed: " + ex.getMessage());
             log.error(apiError.toString(), ex);
             return ResponseEntity.status(apiError.status()).body(apiError);
+        }
+
+        @ExceptionHandler(ResponseStatusException.class)
+        public ResponseEntity<ApiResponse> handleResponseStatus(ResponseStatusException ex) {
+            ApiError apiError = new ApiError(HttpStatus.valueOf(ex.getStatusCode().value()), ex.getReason());
+            log.error(apiError.toString());
+
+            return buildErrorResponseEntity(apiError);
         }
 
         @ExceptionHandler(AccessDeniedException.class)

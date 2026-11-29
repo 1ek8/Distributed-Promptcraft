@@ -37,6 +37,9 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     @Value("${app.free-tier.max-projects:3}")
     private Integer freeTierMaxProjects;
 
+    @Value("${app.free-tier.max-tokens-per-day:50000}")
+    private Integer freeTierMaxTokensPerDay;
+
     @Override
     public SubscriptionResponse getCurrentSusbscription() {
         Long userId = authUtil.getCurrentUserId();
@@ -159,7 +162,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
                     plan.maxTokensPerDay(), plan.maxPreviews());
         }
 
-        return new PlanDto(null, "Free", freeTierMaxProjects, 0, 0);
+        return new PlanDto(null, "Free", freeTierMaxProjects, freeTierMaxTokensPerDay, 0);
     }
 
     private User getUser(Long userId) {

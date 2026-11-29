@@ -17,6 +17,7 @@ import com.promptcraft.intelligence.repository.ChatEventRepository;
 import com.promptcraft.intelligence.repository.ChatMessageRepository;
 import com.promptcraft.intelligence.repository.ChatSessionRepository;
 import com.promptcraft.intelligence.service.AIGenerationService;
+import com.promptcraft.intelligence.service.UsageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
@@ -45,12 +46,15 @@ public class AIGenerationServiceImpl implements AIGenerationService {
     private final ChatSessionRepository chatSessionRepository;
     private final ChatMessageRepository chatMessageRepository;
     private final ChatEventRepository chatEventRepository;
+    private final UsageService usageService;
 
     @Override
     public Flux<StreamResponse> streamResponse(String message, Long projectId) {
 
-        // Eager authorization on the request thread: workspace owns project permissions.
+        // Eager checks on the request thread: workspace owns project permissions,
+        // account owns the token allowance.
         workspaceClient.getProject(projectId);
+        usageService.checkDailyTokensUsage();
 
         Long userId = authUtil.getCurrentUserId();
         ChatSession chatSession = createChatSessionIfNotExists(projectId, userId);
@@ -152,6 +156,10 @@ public class AIGenerationServiceImpl implements AIGenerationService {
                 .forEach(e -> workspaceClient.saveFile(projectId, e.getFilePath(), e.getContent(), authorization));
 
         chatEventRepository.saveAll(events);
+
+        if (usage != null) {
+            usageService.recordTokenUsage(chatSession.getId().getUserId(), usage.getTotalTokens());
+        }
     }
 
     /** Captured on the request thread; stream and scheduler threads have no request context. */

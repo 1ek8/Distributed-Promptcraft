@@ -10,6 +10,14 @@ import org.springframework.web.client.RestClient;
 public class RestClientConfig {
 
     @Bean
+    public RestClient accountRestClient(@Value("${services.account.url:http://localhost:9050}") String accountUrl) {
+        return RestClient.builder()
+                .baseUrl(accountUrl)
+                .requestInterceptor(new JwtForwardingInterceptor())
+                .build();
+    }
+
+    @Bean
     public RestClient workspaceRestClient(@Value("${services.workspace.url:http://localhost:9020}") String workspaceUrl) {
         return RestClient.builder()
                 .baseUrl(workspaceUrl)
