@@ -9,3 +9,6 @@ target/
 
 # local reference material
 reference/
+
+# local secrets
+.env
