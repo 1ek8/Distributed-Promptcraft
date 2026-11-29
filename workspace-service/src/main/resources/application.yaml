@@ -1,0 +1,21 @@
+server:
+  port: 9020
+  servlet:
+    context-path: /workspace
+
+spring:
+  application:
+    name: workspace-service
+  config:
+    import: optional:file:../.env[.properties]
+  datasource:
+    url: jdbc:postgresql://localhost:9010/promptcraft_workspace
+    username: user
+    password: password
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+jwt:
+  secret-key: my-jwt-secret-key-which-is-hopefully-256-bits-long
