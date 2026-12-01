@@ -29,6 +29,7 @@ Last updated: 2026-12-01 (Kafka saga in progress).
 | `a145565` | token usage tracking and daily 429 limits |
 | `c1a24a1` | timeouts, retries, cancellation logging, first tests |
 | (kafka infra) | KRaft broker in compose, Kafka starters/config, producer timeouts |
+| (kafka contracts) | `FileStoreRequestEvent`, `FileStoreResponseEvent`, `ChatEventStatus`, shared topic beans |
 
 ## Done
 
@@ -81,6 +82,8 @@ Last updated: 2026-12-01 (Kafka saga in progress).
 | Token passed explicitly to tools and finalizer | tool calls and background saves run off the request thread, where the request context is empty |
 | Kafka in KRaft mode, host listener `29092` | single broker, no ZooKeeper; 29092 keeps host clients off the container-internal 9092 |
 | Producer timeouts 5s/10s instead of 120s default | a stopped broker should fail the event quickly, not leave it silently pending |
+| Topics declared in `common-lib` as `NewTopic` beans | both services get the same names and partitions; the `@ConditionalOnClass` guard keeps account and gateway out |
+| `KafkaAdmin` lives in `org.springframework.kafka.core` on Spring Kafka 4 | the package moved from `.kafka.config`; a name based condition skipped the config silently |
 | Pin both `okhttp` and `okhttp-jvm` 5.1.0 | MinIO 8.6.0 needs OkHttp 5, whose JVM classes are a separate artifact |
 | JWT forwarding via `RequestContextHolder` | the raw token is not stored in the security context; the header is |
 
