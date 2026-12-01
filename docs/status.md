@@ -33,6 +33,7 @@ Last updated: 2026-12-01 (Kafka saga in progress).
 | (kafka publisher) | FILE_EDIT events get `sagaId`/`status`; intelligence publishes instead of calling workspace |
 | (kafka consumer) | workspace consumes requests, writes MinIO, dedupes via `processed_events`, replies |
 | (kafka response) | intelligence consumes replies, PENDING → CONFIRMED/FAILED with the error message |
+| (kafka tests) | duplicate request re-confirms without writing; second reply ignored; failed write not recorded |
 
 ## Done
 
