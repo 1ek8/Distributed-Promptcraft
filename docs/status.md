@@ -31,6 +31,7 @@ Last updated: 2026-12-01 (Kafka saga in progress).
 | (kafka infra) | KRaft broker in compose, Kafka starters/config, producer timeouts |
 | (kafka contracts) | `FileStoreRequestEvent`, `FileStoreResponseEvent`, `ChatEventStatus`, shared topic beans |
 | (kafka publisher) | FILE_EDIT events get `sagaId`/`status`; intelligence publishes instead of calling workspace |
+| (kafka consumer) | workspace consumes requests, writes MinIO, dedupes via `processed_events`, replies |
 
 ## Done
 
@@ -48,10 +49,8 @@ Last updated: 2026-12-01 (Kafka saga in progress).
 ## Next (in order)
 
 1. ~~intelligence-service~~ — done. (Follow-up: replace the direct HTTP file save with the saga.)
-2. **Kafka + SAGA** — in progress. Contracts and the publisher are done (FILE_EDIT rows are
-   saved PENDING with a sagaId and published keyed by projectId). Remaining: workspace
-   consumer with a `ProcessedEvent` table, response consumer flipping the status, and a
-   duplicate-delivery test.
+2. **Kafka + SAGA** — in progress. Contracts, publisher and the workspace consumer are done.
+   Remaining: the response consumer in intelligence and duplicate-delivery tests.
 3. **api-gateway** — routes `/api/v1/account|workspace|intelligence/**`, edge JWT, CORS,
    public-route allowlist.
 4. **config-service + discovery-service** — externalized config with `local`/`k8s` profiles;
@@ -90,6 +89,9 @@ Last updated: 2026-12-01 (Kafka saga in progress).
 | `ChatEvent.sagaId` + `status` + `statusMessage` | only FILE_EDIT rows are part of a saga; other event types leave them null |
 | Publish key is `projectId` | one project maps to one partition, so two edits to the same file keep their order |
 | `KafkaTemplate.send` wrapped in try/catch | it throws on the caller thread when metadata is unavailable, so `whenComplete` alone loses the failure |
+| `processed_events` keyed by sagaId | Kafka gives at-least-once; a replayed request must re-answer without writing the file twice |
+| Failures answered, not thrown | a failed write is a business result the producer must see, not a reason to replay forever |
+| Failed reply allowed to throw | offset stays uncommitted; the replay hits the duplicate branch and answers again |
 | Pin both `okhttp` and `okhttp-jvm` 5.1.0 | MinIO 8.6.0 needs OkHttp 5, whose JVM classes are a separate artifact |
 | JWT forwarding via `RequestContextHolder` | the raw token is not stored in the security context; the header is |
 

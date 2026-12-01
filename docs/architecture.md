@@ -105,11 +105,13 @@ chat stream ends
   intelligence: save FILE_EDIT event (status PENDING, new sagaId)
                 publish FileStoreRequestEvent, key = projectId
                   → file-storage-request-event
-  workspace:    consume → write MinIO → record sagaId → publish response
+  workspace:    consume → write MinIO → record sagaId in processed_events
+                → publish FileStoreResponseEvent, key = projectId
   intelligence: PENDING → CONFIRMED | FAILED from the response
 ```
 The chat path no longer calls `PUT /workspace/internal/v1/projects/{id}/files`; that
-endpoint remains for manual testing. Until the consumer exists, events stay PENDING.
+endpoint remains for manual testing. A redelivered request is answered again but not
+written again, because `processed_events` already holds its sagaId.
 
 ### Invite a member
 ```
