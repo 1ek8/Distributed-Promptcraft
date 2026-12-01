@@ -13,6 +13,9 @@
 ```bash
 # started containers (they do NOT auto-start after a Docker restart in practice)
 docker start pgvector-db-promptcraft minio-promptcraft
+
+# Kafka lives in the repo-root compose file (KRaft, single broker, no ZooKeeper)
+docker compose up -d kafka
 docker ps --format '{{.Names}} | {{.Status}}'
 ```
 
@@ -20,6 +23,7 @@ docker ps --format '{{.Names}} | {{.Status}}'
 |---|---|---|
 | `pgvector-db-promptcraft` | 9010 | `user` / `password`, db `pgvector-test` (default) |
 | `minio-promptcraft` | 9000 (api), 9001 (console) | `minioadmin` / `minioadmin123` |
+| `kafka-promptcraft` | 29092 (host listener) | no auth, single broker |
 | kind node | — | cluster `promptcraft` |
 
 ### Databases (one per service)
@@ -34,6 +38,20 @@ docker exec pgvector-db-promptcraft psql -U user -d postgres -c "CREATE DATABASE
 - `starter` must contain the folder `react-vite-tailwind-daisyui-starter/` (the project scaffold).
   It already exists in the local container.
 - `projects` is where each project's files are copied to `projects/<projectId>/...`.
+
+### Kafka
+
+The broker listens on `29092` for the host and on `9092` for containers, which is why the
+service configs point at `localhost:29092` rather than the usual `9092`.
+
+```bash
+docker exec kafka-promptcraft /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list
+docker exec kafka-promptcraft /opt/kafka/bin/kafka-console-consumer.sh \
+  --bootstrap-server localhost:9092 --topic file-storage-request-event --from-beginning
+```
+
+Topics are created at service startup from `NewTopic` beans in `common-lib`, so an empty
+list before the first boot is normal.
 
 ## Secrets
 

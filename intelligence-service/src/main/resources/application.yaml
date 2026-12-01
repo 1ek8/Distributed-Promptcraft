@@ -25,6 +25,26 @@ spring:
         options:
           model: ${AI_MODEL:deepseek-v4.1-flash}
           temperature: 0.0
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        # Fail a send in seconds instead of the 120s default, so a stopped broker
+        # surfaces as a failed event rather than a silently stuck one.
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
+    consumer:
+      group-id: intelligence-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: com.promptcraft.common.event
+    listener:
+      ack-mode: record
 
 jwt:
   secret-key: my-jwt-secret-key-which-is-hopefully-256-bits-long

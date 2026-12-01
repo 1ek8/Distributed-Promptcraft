@@ -1,6 +1,6 @@
 # Status, roadmap and decisions
 
-Last updated: 2026-11-30 (after `770e1f7`).
+Last updated: 2026-12-01 (Kafka saga in progress).
 
 ## Commit history (newest last)
 
@@ -27,7 +27,8 @@ Last updated: 2026-11-30 (after `770e1f7`).
 | `f3fd2a4` | streaming chat over SSE |
 | `8ae05d8` | `read_files` tool, event parsing, file writes via workspace |
 | `a145565` | token usage tracking and daily 429 limits |
-| (hardening) | timeouts, retries, cancellation logging, first tests |
+| `c1a24a1` | timeouts, retries, cancellation logging, first tests |
+| (kafka infra) | KRaft broker in compose, Kafka starters/config, producer timeouts |
 
 ## Done
 
@@ -78,6 +79,8 @@ Last updated: 2026-11-30 (after `770e1f7`).
 | Send `x-opencode-session` on AI calls | Go rejects requests without it (rest/webclient customizers add it) |
 | Default model `deepseek-v4.1-flash` | strong code/tool use at low allowance cost; override with `AI_MODEL` |
 | Token passed explicitly to tools and finalizer | tool calls and background saves run off the request thread, where the request context is empty |
+| Kafka in KRaft mode, host listener `29092` | single broker, no ZooKeeper; 29092 keeps host clients off the container-internal 9092 |
+| Producer timeouts 5s/10s instead of 120s default | a stopped broker should fail the event quickly, not leave it silently pending |
 | Pin both `okhttp` and `okhttp-jvm` 5.1.0 | MinIO 8.6.0 needs OkHttp 5, whose JVM classes are a separate artifact |
 | JWT forwarding via `RequestContextHolder` | the raw token is not stored in the security context; the header is |
 
