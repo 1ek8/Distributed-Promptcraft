@@ -30,6 +30,7 @@ Last updated: 2026-12-01 (Kafka saga in progress).
 | `c1a24a1` | timeouts, retries, cancellation logging, first tests |
 | (kafka infra) | KRaft broker in compose, Kafka starters/config, producer timeouts |
 | (kafka contracts) | `FileStoreRequestEvent`, `FileStoreResponseEvent`, `ChatEventStatus`, shared topic beans |
+| (kafka publisher) | FILE_EDIT events get `sagaId`/`status`; intelligence publishes instead of calling workspace |
 
 ## Done
 
@@ -47,8 +48,10 @@ Last updated: 2026-12-01 (Kafka saga in progress).
 ## Next (in order)
 
 1. ~~intelligence-service~~ — done. (Follow-up: replace the direct HTTP file save with the saga.)
-2. **Kafka + SAGA** — `FileStoreRequestEvent`/`FileStoreResponseEvent`, workspace consumer with
-   idempotency table, intelligence status handler (`PENDING → CONFIRMED/FAILED`).
+2. **Kafka + SAGA** — in progress. Contracts and the publisher are done (FILE_EDIT rows are
+   saved PENDING with a sagaId and published keyed by projectId). Remaining: workspace
+   consumer with a `ProcessedEvent` table, response consumer flipping the status, and a
+   duplicate-delivery test.
 3. **api-gateway** — routes `/api/v1/account|workspace|intelligence/**`, edge JWT, CORS,
    public-route allowlist.
 4. **config-service + discovery-service** — externalized config with `local`/`k8s` profiles;
@@ -84,6 +87,9 @@ Last updated: 2026-12-01 (Kafka saga in progress).
 | Producer timeouts 5s/10s instead of 120s default | a stopped broker should fail the event quickly, not leave it silently pending |
 | Topics declared in `common-lib` as `NewTopic` beans | both services get the same names and partitions; the `@ConditionalOnClass` guard keeps account and gateway out |
 | `KafkaAdmin` lives in `org.springframework.kafka.core` on Spring Kafka 4 | the package moved from `.kafka.config`; a name based condition skipped the config silently |
+| `ChatEvent.sagaId` + `status` + `statusMessage` | only FILE_EDIT rows are part of a saga; other event types leave them null |
+| Publish key is `projectId` | one project maps to one partition, so two edits to the same file keep their order |
+| `KafkaTemplate.send` wrapped in try/catch | it throws on the caller thread when metadata is unavailable, so `whenComplete` alone loses the failure |
 | Pin both `okhttp` and `okhttp-jvm` 5.1.0 | MinIO 8.6.0 needs OkHttp 5, whose JVM classes are a separate artifact |
 | JWT forwarding via `RequestContextHolder` | the raw token is not stored in the security context; the header is |
 
@@ -91,13 +97,14 @@ Last updated: 2026-12-01 (Kafka saga in progress).
 
 - **No fail-closed option** for the plan lookup; account downtime lets project creation through.
 - **No caching** of the plan; every create makes one HTTP call.
-- **JWT forwarding only works on request threads**; Kafka consumers will need another mechanism.
+- **No transactional outbox**: a crash between saving the PENDING row and publishing leaves it
+  PENDING forever. A reconciliation job or an outbox table is the fix.
+- **JWT forwarding only works on request threads**; the saga consumer runs inside workspace and
+  calls the storage service directly, so it needs no token.
 - **No `Preview` entity/repository**; deploy state lives in pod labels + Redis only.
 - **No undeploy endpoint**; routes expire via TTL instead of explicit deletion.
-- **No tests** in v2 yet (no unit or integration tests).
 - **No gateway/config/discovery** wiring; services are called directly on their ports.
 - **k8s manifests not in v2**; local cluster still runs v1's.
-- `intelligence-service` is an empty scaffold.
 
 ## How to resume after a context reset
 

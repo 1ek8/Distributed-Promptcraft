@@ -42,10 +42,10 @@ or, later, through events. There are no JPA relationships across service boundar
 
 | Store | Used for | Notes |
 |---|---|---|
-| Postgres (container `pgvector-db-promptcraft`, port 9010) | `promptcraft_account`, `promptcraft_workspace` | one database per service; `promptcraft_intelligence` added later |
+| Postgres (container `pgvector-db-promptcraft`, port 9010) | `promptcraft_account`, `promptcraft_workspace`, `promptcraft_intelligence` | one database per service; no cross-database joins |
 | MinIO (port 9000) | bucket `starter` (React/Vite template), bucket `projects` (`<projectId>/<path>`) | file bodies only; Postgres stores paths |
 | Redis (port 6379) | key `route:<host>` → `<podIp>:5173`, TTL 6h | writer: workspace deploy; reader: proxy |
-| Kafka | not used yet | planned for the file-write saga |
+| Kafka (compose, port 29092) | `file-storage-request-event` (intelligence → workspace), `file-store-responses` (workspace → intelligence) | key is the project id, so a project's writes stay ordered |
 
 ## Security model
 
@@ -98,6 +98,18 @@ GET /api/v1/workspace/projects/{id}/files/content?path=index.html
   workspace: @PreAuthorize("security.canViewProject(#projectId)")
              MinIO getObject projects/{id}/index.html
 ```
+
+### Write a file (saga)
+```
+chat stream ends
+  intelligence: save FILE_EDIT event (status PENDING, new sagaId)
+                publish FileStoreRequestEvent, key = projectId
+                  → file-storage-request-event
+  workspace:    consume → write MinIO → record sagaId → publish response
+  intelligence: PENDING → CONFIRMED | FAILED from the response
+```
+The chat path no longer calls `PUT /workspace/internal/v1/projects/{id}/files`; that
+endpoint remains for manual testing. Until the consumer exists, events stay PENDING.
 
 ### Invite a member
 ```

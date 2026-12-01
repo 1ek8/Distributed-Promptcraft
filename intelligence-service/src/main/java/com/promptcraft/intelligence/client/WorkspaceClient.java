@@ -22,8 +22,6 @@ public class WorkspaceClient {
 
     private final RestClient workspaceRestClient;
 
-    public record SaveFileRequest(String path, String content) {}
-
     /**
      * Doubles as the authorization check for chat: workspace knows who may see a project.
      */
@@ -86,18 +84,5 @@ public class WorkspaceClient {
         } catch (HttpClientErrorException.NotFound e) {
             throw new ResourceNotFoundException("Project", projectId.toString());
         }
-    }
-
-    public void saveFile(Long projectId, String path, String content) {
-        saveFile(projectId, path, content, null);
-    }
-
-    public void saveFile(Long projectId, String path, String content, String authorization) {
-        RestClient.RequestBodySpec spec = workspaceRestClient.put()
-                .uri("/workspace/internal/v1/projects/{id}/files", projectId);
-        if (authorization != null) {
-            spec = spec.header(HttpHeaders.AUTHORIZATION, authorization);
-        }
-        spec.body(new SaveFileRequest(path, content)).retrieve().toBodilessEntity();
     }
 }
