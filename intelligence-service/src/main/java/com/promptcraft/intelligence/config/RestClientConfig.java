@@ -1,10 +1,12 @@
 package com.promptcraft.intelligence.config;
 
 import com.promptcraft.common.client.JwtForwardingInterceptor;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.client.loadbalancer.LoadBalancerInterceptor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Scope;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 import java.net.http.HttpClient;
@@ -13,25 +15,42 @@ import java.time.Duration;
 @Configuration
 public class RestClientConfig {
 
+    /**
+     * Boot 4 does not auto-configure a RestClient.Builder without the restclient
+     * module, and it must not be @LoadBalanced: Eureka builds its own client from
+     * this bean and would try to resolve http://localhost as a service.
+     */
+    @Bean
+    @Scope("prototype")
+    public RestClient.Builder restClientBuilder() {
+        return RestClient.builder();
+    }
+
     @Bean
     public RestClient accountRestClient(
-            @Value("${services.account.url:http://localhost:9050}") String accountUrl,
+            RestClient.Builder builder,
+            LoadBalancerInterceptor loadBalancerInterceptor,
+            @Value("${services.account.url:lb://account-service}") String accountUrl,
             @Value("${services.account.connect-timeout-ms:2000}") long connectTimeoutMs,
             @Value("${services.account.read-timeout-ms:10000}") long readTimeoutMs) {
 
-        return buildClient(accountUrl, connectTimeoutMs, readTimeoutMs);
+        return buildClient(builder, loadBalancerInterceptor, accountUrl, connectTimeoutMs, readTimeoutMs);
     }
 
     @Bean
     public RestClient workspaceRestClient(
-            @Value("${services.workspace.url:http://localhost:9020}") String workspaceUrl,
+            RestClient.Builder builder,
+            LoadBalancerInterceptor loadBalancerInterceptor,
+            @Value("${services.workspace.url:lb://workspace-service}") String workspaceUrl,
             @Value("${services.workspace.connect-timeout-ms:2000}") long connectTimeoutMs,
             @Value("${services.workspace.read-timeout-ms:30000}") long readTimeoutMs) {
 
-        return buildClient(workspaceUrl, connectTimeoutMs, readTimeoutMs);
+        return buildClient(builder, loadBalancerInterceptor, workspaceUrl, connectTimeoutMs, readTimeoutMs);
     }
 
-    private RestClient buildClient(String baseUrl, long connectTimeoutMs, long readTimeoutMs) {
+    private RestClient buildClient(RestClient.Builder builder,
+                                   LoadBalancerInterceptor loadBalancerInterceptor,
+                                   String baseUrl, long connectTimeoutMs, long readTimeoutMs) {
 
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofMillis(connectTimeoutMs))
@@ -39,9 +58,12 @@ public class RestClientConfig {
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(Duration.ofMillis(readTimeoutMs));
 
-        return RestClient.builder()
+        return builder
                 .baseUrl(baseUrl)
                 .requestFactory(requestFactory)
+                // Only our clients are load balanced. Annotating the shared builder
+                // would also route Eureka's own client through the balancer.
+                .requestInterceptor(loadBalancerInterceptor)
                 .requestInterceptor(new JwtForwardingInterceptor())
                 .build();
     }

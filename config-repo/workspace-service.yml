@@ -19,7 +19,7 @@ spring:
 
 services:
   account:
-    url: http://localhost:9050
+    url: lb://account-service
 
 minio:
   url: ${MINIO_URL:http://localhost:9000}

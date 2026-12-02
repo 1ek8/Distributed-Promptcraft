@@ -24,6 +24,6 @@ spring:
 
 services:
   account:
-    url: http://localhost:9050
+    url: lb://account-service
   workspace:
-    url: http://localhost:9020
+    url: lb://workspace-service
