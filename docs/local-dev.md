@@ -105,6 +105,19 @@ kubectl -n promptcraft-apps port-forward svc/redis-service 6379:6379
 kubectl -n promptcraft-apps port-forward svc/promptcraft-proxy-svc 8090:80
 ```
 
+## Streaming through the gateway
+
+Chat is SSE, so verify it through the entry point rather than a service port. The
+first byte must arrive well before the response ends; if `ttfb` equals `total`,
+something is buffering.
+
+```bash
+curl -sN -m 180 -X POST localhost:8080/api/v1/intelligence/chat/stream \
+  -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" \
+  -d '{"projectId":6,"message":"count slowly to twenty"}' -o /dev/null \
+  -w "ttfb=%{time_starttransfer}s total=%{time_total}s\n"
+```
+
 ## Smoke tests
 
 ```bash
