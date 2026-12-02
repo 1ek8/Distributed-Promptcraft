@@ -70,7 +70,6 @@ Consumers fetch their configuration **at startup**, so changing a value requires
 restart (or an explicit `/actuator/refresh` for `@RefreshScope` properties). The
 server itself re-reads native files on every request and does not need restarting.
 
-Full reasoning: `resources/interview/config-server-deliberation.md`.
 
 ## Security model
 
