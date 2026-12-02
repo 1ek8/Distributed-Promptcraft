@@ -25,6 +25,7 @@ docker ps --format '{{.Names}} | {{.Status}}'
 | `minio-promptcraft` | 9000 (api), 9001 (console) | `minioadmin` / `minioadmin123` |
 | `kafka-promptcraft` | 29092 (host listener) | no auth, single broker |
 | config-service | 8888 | serves `config-repo/*.yml` |
+| discovery-service | 8761 | Eureka registry; `/eureka/apps` lists instances |
 | kind node | — | cluster `promptcraft` |
 
 ### Databases (one per service)
@@ -81,6 +82,7 @@ Start the config server first: every service fetches its YAML from it at boot.
 
 ```bash
 cd config-service     && ./mvnw spring-boot:run    # :8888 /            (config-repo/)
+cd discovery-service  && ./mvnw spring-boot:run    # :8761 /eureka      (service registry)
 cd account-service    && ./mvnw spring-boot:run    # :9050 /account
 cd workspace-service  && ./mvnw spring-boot:run    # :9020 /workspace
 ```
