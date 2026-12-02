@@ -1,0 +1,21 @@
+server:
+  port: 8888
+
+spring:
+  application:
+    name: config-service
+  # Native backend: serve files from the repository instead of a git server.
+  profiles:
+    active: native
+  cloud:
+    config:
+      server:
+        native:
+          # Relative to the config-service module, which is how it is started locally.
+          search-locations: ${CONFIG_REPO_PATH:file:../config-repo}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

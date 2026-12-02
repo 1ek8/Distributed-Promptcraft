@@ -1,0 +1,29 @@
+server:
+  port: 9030
+  servlet:
+    context-path: /intelligence
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:9010/promptcraft_intelligence
+    username: user
+    password: password
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+  ai:
+    openai:
+      api-key: ${OPENCODE_API_KEY:}
+      # OpenCode Go is OpenAI compatible; the Go key only works on the /go path.
+      base-url: https://opencode.ai/inference/go/openai
+      chat:
+        options:
+          model: ${AI_MODEL:deepseek-v4.1-flash}
+          temperature: 0.0
+
+services:
+  account:
+    url: http://localhost:9050
+  workspace:
+    url: http://localhost:9020

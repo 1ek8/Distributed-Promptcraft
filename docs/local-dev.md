@@ -24,6 +24,7 @@ docker ps --format '{{.Names}} | {{.Status}}'
 | `pgvector-db-promptcraft` | 9010 | `user` / `password`, db `pgvector-test` (default) |
 | `minio-promptcraft` | 9000 (api), 9001 (console) | `minioadmin` / `minioadmin123` |
 | `kafka-promptcraft` | 29092 (host listener) | no auth, single broker |
+| config-service | 8888 | serves `config-repo/*.yml` |
 | kind node | — | cluster `promptcraft` |
 
 ### Databases (one per service)
@@ -76,10 +77,17 @@ Verify it is ignored: `git check-ignore -v .env`.
 
 ## Running services
 
+Start the config server first: every service fetches its YAML from it at boot.
+
 ```bash
-cd account-service   && ./mvnw spring-boot:run    # :9050 /account
-cd workspace-service  && ./mvnw spring-boot:run   # :9020 /workspace
+cd config-service     && ./mvnw spring-boot:run    # :8888 /            (config-repo/)
+cd account-service    && ./mvnw spring-boot:run    # :9050 /account
+cd workspace-service  && ./mvnw spring-boot:run    # :9020 /workspace
 ```
+
+`config-service` serves `config-repo/application.yml` plus `config-repo/<service>.yml`.
+It re-reads files per request, but a running consumer keeps the values it fetched at
+startup, so restart the service to apply a change.
 
 Each starts only if its database exists. Hibernate runs `ddl-auto: update`.
 

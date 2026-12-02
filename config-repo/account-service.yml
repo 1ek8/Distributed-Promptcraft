@@ -1,0 +1,28 @@
+server:
+  port: 9050
+  servlet:
+    context-path: /account
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:9010/promptcraft_account
+    username: user
+    password: password
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+stripe:
+  api:
+    secret: ${STRIPE_TEST_SECRET_KEY:}
+  webhook:
+    secret: ${STRIPE_WEBHOOK_SECRET:}
+
+client:
+  url: http://localhost:5173/
+
+app:
+  free-tier:
+    max-projects: 3
+    max-tokens-per-day: 50000
