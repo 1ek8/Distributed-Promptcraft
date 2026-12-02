@@ -53,6 +53,16 @@ docker exec kafka-promptcraft /opt/kafka/bin/kafka-console-consumer.sh \
 Topics are created at service startup from `NewTopic` beans in `common-lib`, so an empty
 list before the first boot is normal.
 
+A hand-published event must carry the Jackson type header, otherwise the consumer cannot
+deserialize it and will retry it forever:
+
+```bash
+printf '__TypeId__:com.promptcraft.common.event.FileStoreRequestEvent\t{"projectId":6,"sagaId":"<uuid>","filePath":"src/App.tsx","content":"...","userId":2}\n' > /tmp/event.txt
+docker exec -i kafka-promptcraft /opt/kafka/bin/kafka-console-producer.sh \
+  --bootstrap-server localhost:9092 --topic file-storage-request-event \
+  --property parse.headers=true --property $'headers.delimiter=\t' < /tmp/event.txt
+```
+
 ## Secrets
 
 Repo-root `.env` (gitignored), loaded per service with `optional:file:../.env[.properties]`:

@@ -34,6 +34,7 @@ Last updated: 2026-12-01 (Kafka saga in progress).
 | (kafka consumer) | workspace consumes requests, writes MinIO, dedupes via `processed_events`, replies |
 | (kafka response) | intelligence consumes replies, PENDING → CONFIRMED/FAILED with the error message |
 | (kafka tests) | duplicate request re-confirms without writing; second reply ignored; failed write not recorded |
+| (saga verified) | live checks: duplicate replay, ignored second reply, MinIO failure → FAILED |
 
 ## Done
 
@@ -53,8 +54,9 @@ Last updated: 2026-12-01 (Kafka saga in progress).
 ## Next (in order)
 
 1. ~~intelligence-service~~ — done. (Follow-up: replace the direct HTTP file save with the saga.)
-2. **Kafka + SAGA** — done (contracts, publisher, consumer, reply consumer, unit tests).
-   Follow-up: a transactional outbox for rows whose publish never happened.
+2. **Kafka + SAGA** — done and verified live (duplicate replay re-confirms without rewriting,
+   a second reply is ignored, a failed MinIO write ends FAILED with its reason). Follow-ups:
+   a transactional outbox, and poison-message handling.
 3. **api-gateway** — routes `/api/v1/account|workspace|intelligence/**`, edge JWT, CORS,
    public-route allowlist.
 4. **config-service + discovery-service** — externalized config with `local`/`k8s` profiles;
@@ -106,6 +108,9 @@ Last updated: 2026-12-01 (Kafka saga in progress).
 - **No caching** of the plan; every create makes one HTTP call.
 - **No transactional outbox**: a crash between saving the PENDING row and publishing leaves it
   PENDING forever. A reconciliation job or an outbox table is the fix.
+- **No poison-message handling**: a record that cannot be deserialized (for example one produced
+  without the JsonSerializer type header) is retried indefinitely and blocks its partition.
+  A bounded error handler plus a dead-letter topic is the fix.
 - **JWT forwarding only works on request threads**; the saga consumer runs inside workspace and
   calls the storage service directly, so it needs no token.
 - **No `Preview` entity/repository**; deploy state lives in pod labels + Redis only.
