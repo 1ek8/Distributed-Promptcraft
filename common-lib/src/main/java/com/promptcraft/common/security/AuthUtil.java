@@ -37,11 +37,8 @@ public class AuthUtil {
     }
 
     public JwtUserPrincipal verifyAccesstoken(String token) {
-        Claims claims = Jwts.parser()
-                .verifyWith(getSecretKey())
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+        // One parsing path for both the servlet filter and the reactive gateway.
+        Claims claims = new JwtVerifier(jwtSecretKey).verify(token);
 
         Long userId = Long.parseLong(claims.get("userId", String.class));
         String  username = claims.getSubject();
