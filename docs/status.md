@@ -96,6 +96,9 @@ Last updated: 2026-12-01 (Kafka saga in progress).
 | Publish key is `projectId` | one project maps to one partition, so two edits to the same file keep their order |
 | `KafkaTemplate.send` wrapped in try/catch | it throws on the caller thread when metadata is unavailable, so `whenComplete` alone loses the failure |
 | `processed_events` keyed by sagaId | Kafka gives at-least-once; a replayed request must re-answer without writing the file twice |
+| Config served by a config server, not Postgres | datasource credentials are themselves config; deploy-time values do not belong with runtime data |
+| Config server is replaceable by k8s ConfigMaps/Secrets | a learning/standardisation choice at this size, not a hard requirement |
+| Consumers fetch config at startup | applying a change means a restart, or `/actuator/refresh` for `@RefreshScope` values |
 | Failures answered, not thrown | a failed write is a business result the producer must see, not a reason to replay forever |
 | Failed reply allowed to throw | offset stays uncommitted; the replay hits the duplicate branch and answers again |
 | Only the first reply counts | replies can repeat; an event that already left PENDING ignores later ones |

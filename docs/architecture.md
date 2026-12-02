@@ -47,6 +47,23 @@ or, later, through events. There are no JPA relationships across service boundar
 | Redis (port 6379) | key `route:<host>` → `<podIp>:5173`, TTL 6h | writer: workspace deploy; reader: proxy |
 | Kafka (compose, port 29092) | `file-storage-request-event` (intelligence → workspace), `file-store-responses` (workspace → intelligence) | key is the project id, so a project's writes stay ordered |
 
+## Configuration service: trade-offs
+
+Configuration is served by a dedicated Spring Cloud Config server backed by the
+native `config-repo/` directory. Services do not read configuration from Postgres.
+
+| Option | Why it was not chosen |
+|---|---|
+| Config duplicated in each service's YAML | same values drift per service and environment, and a change means rebuilding every image |
+| Services reading a config table from the database | the datasource credentials are themselves config (bootstrap problem); deploy-time data would share a home with runtime data |
+| Kubernetes ConfigMaps/Secrets | valid at this size; the config server is kept as the non-Kubernetes, multi-service option and stays replaceable |
+
+Consumers fetch their configuration **at startup**, so changing a value requires a
+restart (or an explicit `/actuator/refresh` for `@RefreshScope` properties). The
+server itself re-reads native files on every request and does not need restarting.
+
+Full reasoning: `resources/interview/config-server-deliberation.md`.
+
 ## Security model
 
 - **Issue:** account-service signs JWTs with `jwt.secret-key` (HS384). Claims: `sub` (username),
