@@ -26,6 +26,7 @@ docker ps --format '{{.Names}} | {{.Status}}'
 | `kafka-promptcraft` | 29092 (host listener) | no auth, single broker |
 | config-service | 8888 | serves `config-repo/*.yml` |
 | discovery-service | 8761 | Eureka registry; `/eureka/apps` lists instances |
+| api-gateway | 8080 | public entry point; `/api/v1/**`, edge JWT, CORS |
 | kind node | — | cluster `promptcraft` |
 
 ### Databases (one per service)
@@ -85,6 +86,8 @@ cd config-service     && ./mvnw spring-boot:run    # :8888 /            (config-
 cd discovery-service  && ./mvnw spring-boot:run    # :8761 /eureka      (service registry)
 cd account-service    && ./mvnw spring-boot:run    # :9050 /account
 cd workspace-service  && ./mvnw spring-boot:run    # :9020 /workspace
+cd intelligence-service && ./mvnw spring-boot:run  # :9030 /intelligence
+cd api-gateway        && ./mvnw spring-boot:run    # :8080 (public entry point)
 ```
 
 `config-service` serves `config-repo/application.yml` plus `config-repo/<service>.yml`.

@@ -1,0 +1,48 @@
+server:
+  port: 8080
+
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 2000
+          globalcors:
+            add-to-simple-url-handler-mapping: true
+            cors-configurations:
+              '[/**]':
+                allowed-origins:
+                  - http://localhost:5173
+                allowed-methods: "*"
+                allowed-headers: "*"
+                exposed-headers:
+                  - X-Request-Id
+                allow-credentials: true
+          routes:
+            - id: account-service
+              uri: lb://account-service
+              predicates:
+                - Path=/api/v1/account/**
+              filters:
+                - StripPrefix=2
+            - id: workspace-service
+              uri: lb://workspace-service
+              predicates:
+                - Path=/api/v1/workspace/**
+              filters:
+                - StripPrefix=2
+            - id: intelligence-service
+              uri: lb://intelligence-service
+              predicates:
+                - Path=/api/v1/intelligence/**
+              filters:
+                - StripPrefix=2
+
+gateway:
+  auth:
+    public-paths:
+      - /actuator/health
+      - /api/v1/account/auth/signup
+      - /api/v1/account/auth/login
+      - /api/v1/account/billing/webhook

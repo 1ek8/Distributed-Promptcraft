@@ -3,28 +3,36 @@
 ## Service map
 
 ```
-                     browser / frontend
+                     browser / frontend (:5173)
                             │
-                     (not built yet)
-                       api-gateway :8080
-                    /api/v1/account/**  → account-service
-                    /api/v1/workspace/** → workspace-service
-                    /api/v1/intelligence/** → intelligence-service (later)
+                            ▼
+                     api-gateway :8080
+              JWT check · CORS · X-Request-Id
+        /api/v1/account/**      → lb://account-service
+        /api/v1/workspace/**    → lb://workspace-service
+        /api/v1/intelligence/** → lb://intelligence-service
+                            │
+                 discovery-service :8761 (Eureka)
+                 config-service :8888 (native config-repo/)
                             │
         ┌───────────────────┼────────────────────┐
         ▼                   ▼                    ▼
  account-service      workspace-service    intelligence-service
- :9050 /account       :9020 /workspace      :9030 /intelligence  (scaffold)
-        │                   │
-   promptcraft_        promptcraft_         Kafka (later)
-   account DB          workspace DB
-                            │
+ :9050 /account       :9020 /workspace      :9030 /intelligence
+        │                   │                    │
+   promptcraft_        promptcraft_         promptcraft_
+   account DB          workspace DB          intelligence DB
+                            │                    │
                  MinIO (project files) · Redis (preview routes)
                             │
                     Kubernetes runner pods
+                            │
+                 Kafka: file-write saga
 ```
 
-`config-service :8888` and `discovery-service :8761` exist as scaffolds and are not wired in.
+Services register with Eureka under `spring.application.name`; the gateway and the
+services resolve each other through `lb://` URIs. All configuration is fetched from
+the config server at startup.
 
 ## Services: responsibility and data
 
