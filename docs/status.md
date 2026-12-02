@@ -1,6 +1,6 @@
 # Status, roadmap and decisions
 
-Last updated: 2026-12-01 (Kafka saga in progress).
+Last updated: 2026-12-02 (gateway, config server and discovery wired).
 
 ## Commit history (newest last)
 
@@ -35,6 +35,14 @@ Last updated: 2026-12-01 (Kafka saga in progress).
 | (kafka response) | intelligence consumes replies, PENDING → CONFIRMED/FAILED with the error message |
 | (kafka tests) | duplicate request re-confirms without writing; second reply ignored; failed write not recorded |
 | (saga verified) | live checks: duplicate replay, ignored second reply, MinIO failure → FAILED |
+| `dc1ccfd` | config server trade-offs recorded |
+| `44f48fc` | native config server + `config-repo/` |
+| `2e0b98e` | services fetch their YAML from the config server |
+| `b389d14` | Eureka registry; services register |
+| `cb82995` | `lb://` service-to-service calls through the load balancer |
+| `1621264` | `common-lib` usable from servlet and reactive stacks |
+| `80319f2` | reactive gateway, edge auth, CORS, request ids |
+| `bdddf5d` | SSE streaming through the gateway |
 
 ## Done
 
@@ -53,14 +61,13 @@ Last updated: 2026-12-01 (Kafka saga in progress).
 
 ## Next (in order)
 
-1. ~~intelligence-service~~ — done. (Follow-up: replace the direct HTTP file save with the saga.)
+1. ~~intelligence-service~~ — done. ~~File-write saga~~ — done.
 2. **Kafka + SAGA** — done and verified live (duplicate replay re-confirms without rewriting,
    a second reply is ignored, a failed MinIO write ends FAILED with its reason). Follow-ups:
    a transactional outbox, and poison-message handling.
-3. **api-gateway** — routes `/api/v1/account|workspace|intelligence/**`, edge JWT, CORS,
-   public-route allowlist.
-4. **config-service + discovery-service** — externalized config with `local`/`k8s` profiles;
-   Eureka for local dev.
+3. ~~api-gateway~~ — done: routes, edge JWT, CORS, request ids, SSE passthrough.
+4. ~~config-service + discovery-service~~ — done: native config repo, Eureka registration,
+   `lb://` clients. Remaining: k8s profile and the manifests phase.
 5. **Frontend integration** — `VITE_API_URL` → gateway, paths `/api/v1/...`, nginx container.
 6. **k8s manifests for v2** — namespaces, stateful deps, deployments + probes, ingress,
    network policies, runner pool, proxy. (The currently running kind cluster uses **v1's**
@@ -118,7 +125,11 @@ Last updated: 2026-12-01 (Kafka saga in progress).
   calls the storage service directly, so it needs no token.
 - **No `Preview` entity/repository**; deploy state lives in pod labels + Redis only.
 - **No undeploy endpoint**; routes expire via TTL instead of explicit deletion.
-- **No gateway/config/discovery** wiring; services are called directly on their ports.
+- **No gateway tests yet**; the generated `contextLoads` test depends on a running config server.
+- **Config server is a boot-time dependency**; with `optional:configserver` a missing server
+  leaves the service without a datasource, so the failure is late and indirect.
+- **Eureka is local-dev only**; Kubernetes Service DNS will replace it, so DiscoveryClient
+  code should stay limited to the `lb://` URLs.
 - **k8s manifests not in v2**; local cluster still runs v1's.
 
 ## How to resume after a context reset
@@ -126,7 +137,8 @@ Last updated: 2026-12-01 (Kafka saga in progress).
 1. Read `docs/README.md` and this file.
 2. `git log --oneline | head -20` to see where the code is.
 3. `docker start pgvector-db-promptcraft minio-promptcraft` if infra is down.
-4. Start account (9050) and workspace (9020) per `local-dev.md`.
+4. Start config (8888), discovery (8761), the three services, then the gateway (8080)
+   per `local-dev.md`.
 5. Run one smoke test from `local-dev.md` to confirm the environment.
 6. Pick the first unchecked item under **Next** and continue with the same rhythm:
    one layer at a time → compile → run → curl → atomic commit → update this file.
