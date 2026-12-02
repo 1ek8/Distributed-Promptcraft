@@ -1,57 +1,9 @@
-server:
-  port: 9030
-  servlet:
-    context-path: /intelligence
-
 spring:
   application:
     name: intelligence-service
   config:
-    import: optional:file:../.env[.properties]
-  datasource:
-    url: jdbc:postgresql://localhost:9010/promptcraft_intelligence
-    username: user
-    password: password
-  jpa:
-    hibernate:
-      ddl-auto: update
-    show-sql: true
-  ai:
-    openai:
-      api-key: ${OPENCODE_API_KEY:}
-      # OpenCode Go is OpenAI compatible; the Go key only works on the /go path.
-      base-url: https://opencode.ai/inference/go/openai
-      chat:
-        options:
-          model: ${AI_MODEL:deepseek-v4.1-flash}
-          temperature: 0.0
-  kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29092}
-    producer:
-      key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
-      properties:
-        # Fail a send in seconds instead of the 120s default, so a stopped broker
-        # surfaces as a failed event rather than a silently stuck one.
-        max.block.ms: 5000
-        request.timeout.ms: 5000
-        delivery.timeout.ms: 10000
-    consumer:
-      group-id: intelligence-service
-      auto-offset-reset: earliest
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
-      properties:
-        spring.json.trusted.packages: com.promptcraft.common.event
-    listener:
-      ack-mode: record
-
-jwt:
-  secret-key: my-jwt-secret-key-which-is-hopefully-256-bits-long
-
-services:
-  account:
-    url: http://localhost:9050
-  workspace:
-    url: http://localhost:9020
-
+    # Local secrets live in the repo-root .env and never in git.
+    # Optional so a stopped config server does not hide the real error.
+    import:
+      - optional:file:../.env[.properties]
+      - optional:configserver:http://localhost:8888

@@ -1,37 +1,9 @@
-server:
-  port: 9050
-  servlet:
-    context-path: /account
-
 spring:
   application:
     name: account-service
-  # Local secrets live in .env at the repo root and never in git.
-  # Each service runs from its own folder, hence ../.env
   config:
-    import: optional:file:../.env[.properties]
-  datasource:
-    url: jdbc:postgresql://localhost:9010/promptcraft_account
-    username: user
-    password: password
-  jpa:
-    hibernate:
-      ddl-auto: update
-    show-sql: true
-
-jwt:
-  secret-key: my-jwt-secret-key-which-is-hopefully-256-bits-long
-
-stripe:
-  api:
-    secret: ${STRIPE_TEST_SECRET_KEY:}
-  webhook:
-    secret: ${STRIPE_WEBHOOK_SECRET:}
-
-client:
-  url: http://localhost:5173/
-
-app:
-  free-tier:
-    max-projects: 3
-    max-tokens-per-day: 50000
+    # Local secrets live in the repo-root .env and never in git.
+    # Optional so a stopped config server does not hide the real error.
+    import:
+      - optional:file:../.env[.properties]
+      - optional:configserver:http://localhost:8888
