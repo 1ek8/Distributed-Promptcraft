@@ -1,6 +1,6 @@
 # Status, roadmap and decisions
 
-Last updated: 2026-12-02 (gateway, config server and discovery wired).
+Last updated: 2026-12-03 (gateway tested, docs consolidated).
 
 ## Commit history (newest last)
 
@@ -43,6 +43,8 @@ Last updated: 2026-12-02 (gateway, config server and discovery wired).
 | `1621264` | `common-lib` usable from servlet and reactive stacks |
 | `80319f2` | reactive gateway, edge auth, CORS, request ids |
 | `bdddf5d` | SSE streaming through the gateway |
+| `59e8e51` | gateway auth and request-id tests, no server needed |
+| (docs) | README, architecture, conventions and runbook consolidated |
 
 ## Done
 
@@ -58,6 +60,8 @@ Last updated: 2026-12-02 (gateway, config server and discovery wired).
 - [x] Hardening: client timeouts, GET retries, stream cancellation logging, parser/mapper tests
 - [x] File-write saga: PENDING event → workspace consumer (deduped by sagaId) → reply →
       CONFIRMED/FAILED; duplicate-delivery and failure branches covered by unit tests
+- [x] Config server, Eureka discovery, load-balanced clients, reactive gateway with edge auth
+- [x] Gateway tests that run without any infrastructure; docs consolidated for handover
 
 ## Next (in order)
 
@@ -74,7 +78,8 @@ Last updated: 2026-12-02 (gateway, config server and discovery wired).
    manifests; v2 has none yet.)
 7. **GKE** — Artifact Registry, cluster, ingress/TLS/DNS, secrets.
 8. **CI/CD** — Jib build/push, Workload Identity Federation, per-service path filters, rollout.
-9. **Hardening** — README architecture diagram, runbook, saga idempotency test, cost notes.
+9. **Hardening** — transactional outbox, poison-message handling, plan caching,
+   fail-closed limits, undeploy, cost notes.
 
 ## Decisions log
 
@@ -125,7 +130,6 @@ Last updated: 2026-12-02 (gateway, config server and discovery wired).
   calls the storage service directly, so it needs no token.
 - **No `Preview` entity/repository**; deploy state lives in pod labels + Redis only.
 - **No undeploy endpoint**; routes expire via TTL instead of explicit deletion.
-- **No gateway tests yet**; the generated `contextLoads` test depends on a running config server.
 - **Config server is a boot-time dependency**; with `optional:configserver` a missing server
   leaves the service without a datasource, so the failure is late and indirect.
 - **Eureka is local-dev only**; Kubernetes Service DNS will replace it, so DiscoveryClient

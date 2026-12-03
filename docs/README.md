@@ -19,16 +19,17 @@ picking this up after a context reset, read in this order:
 ## 60-second catch-up
 
 - **Monorepo of services**, each an independent Spring Boot app under its own folder.
-- **Implemented:** `common-lib`, `account-service`, `workspace-service`, `intelligence-service`.
-- **Generated but empty:** `config-service`, `discovery-service`, `api-gateway`, `intelligence-service`.
-- **Ports:** account `9050` (context `/account`), workspace `9020` (`/workspace`).
-- **Data:** `promptcraft_account` and `promptcraft_workspace` in one Postgres container but
-  separate databases. Files in MinIO. Preview routes in Redis. Kafka not used yet.
-- **Auth:** stateless JWT. Tokens are issued by account-service and validated by a filter in
-  `common-lib` that every service loads through auto-configuration.
+- **Implemented:** all seven modules — gateway, config, discovery, common-lib and the three services.
+- **Ports:** gateway `8080` (the only public entry), account `9050`, workspace `9020`,
+  intelligence `9030`, config `8888`, discovery `8761`.
+- **Data:** `promptcraft_account`, `promptcraft_workspace` and `promptcraft_intelligence` in one
+  Postgres container but separate databases. Files in MinIO. Preview routes in Redis. Kafka
+  carries the file-write saga.
+- **Auth:** stateless JWT. Account issues it, the gateway rejects bad tokens at the edge, and
+  each service validates again.
 - **Response shape:** every response is wrapped in `ApiResponse` (`{ data, timeStamp, error }`).
-- **Cross-service calls:** workspace calls account over HTTP (`RestClient`) and forwards the
-  caller's JWT (`JwtForwardingInterceptor`).
+- **Cross-service calls:** by service name through Eureka (`lb://account-service`), with the
+  caller's JWT forwarded (`JwtForwardingInterceptor`).
 - **Preview:** workspace claims an idle runner pod, mirrors project files from MinIO,
   runs `npm install` + Vite, then writes `route:<host>` → `<podIp>:5173` to Redis; the
   wildcard proxy reads that key.
@@ -41,9 +42,26 @@ picking this up after a context reset, read in this order:
 | `account-service` | done (v1 parity) | auth, users, plans, subscriptions, Stripe, internal user/plan API |
 | `workspace-service` | done (v1 parity) | projects, files (MinIO), members/roles, plan-limited creation, preview deploy |
 | `intelligence-service` | done (v1 parity) | streaming chat, read_files tool, chat events, token usage and daily limits |
-| `api-gateway` | scaffold only | routing/JWT at the edge not implemented yet |
-| `config-service` | scaffold only | config still local per service |
-| `discovery-service` | scaffold only | no Eureka usage yet |
+| `api-gateway` | done | routes `/api/v1/**`, edge JWT, CORS, request ids, SSE passthrough |
+| `config-service` | done (dev) | serves `config-repo/`; replaceable by k8s ConfigMaps/Secrets |
+| `discovery-service` | done (dev) | Eureka; replaced by Service DNS on Kubernetes |
+
+## How a request flows
+
+```
+frontend :5173
+      │
+      ▼
+:8080/api/v1/<service>/...   ← the only public port
+      │  gateway: token check, CORS, X-Request-Id
+      ▼
+lb://<service>               ← name resolved through Eureka
+      │
+      ▼
+service → its own database
+```
+
+Services fetch their YAML from `:8888` when they start.
 
 ## Build and run (short version)
 

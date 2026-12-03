@@ -34,6 +34,16 @@ Services register with Eureka under `spring.application.name`; the gateway and t
 services resolve each other through `lb://` URIs. All configuration is fetched from
 the config server at startup.
 
+## Startup order
+
+1. `config-service` (8888) — serves `config-repo/`.
+2. `discovery-service` (8761) — the registry.
+3. `account-service`, `workspace-service`, `intelligence-service` — register themselves.
+4. `api-gateway` (8080) — starts routing to the names above.
+
+A running service keeps the configuration it fetched at startup, so restart it to
+apply a change. The config server itself re-reads files per request.
+
 ## Services: responsibility and data
 
 | Service | Port / context | Owns | Does not own |
@@ -97,6 +107,9 @@ server itself re-reads native files on every request and does not need restartin
 | Preview lifecycle | workspace | it owns the k8s runner pool integration |
 
 ## Request flows
+
+Every external call enters at `:8080`; the gateway strips `/api/v1` before forwarding,
+so `/api/v1/workspace/projects` reaches workspace as `/workspace/projects`.
 
 ### Auth
 ```

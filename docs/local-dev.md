@@ -90,6 +90,16 @@ cd intelligence-service && ./mvnw spring-boot:run  # :9030 /intelligence
 cd api-gateway        && ./mvnw spring-boot:run    # :8080 (public entry point)
 ```
 
+Clients only ever need `:8080`. The other ports are for services talking to each other.
+
+Check the stack is alive:
+
+```bash
+curl -s -o /dev/null -w "gateway %{http_code}\n" localhost:8080/actuator/health
+curl -s -o /dev/null -w "config  %{http_code}\n" localhost:8888/application/default
+curl -s localhost:8761/eureka/apps | grep -o '<name>[A-Z-]*</name>' | sort -u
+```
+
 `config-service` serves `config-repo/application.yml` plus `config-repo/<service>.yml`.
 It re-reads files per request, but a running consumer keeps the values it fetched at
 startup, so restart the service to apply a change.

@@ -95,23 +95,37 @@ Never throw `RuntimeException` for user-facing validation; it produces a 500.
 
 - Use `RestClient` with a bean per target service (`RestClientConfig`).
 - Always add `JwtForwardingInterceptor` so the caller's token travels along.
+- The base URL is a service name, e.g. `lb://account-service`. Add `LoadBalancerInterceptor`
+  to that client; never put `@LoadBalanced` on the shared `RestClient.Builder` (Eureka builds
+  its own client from it and would try to resolve `localhost` as a service).
 - Responses arrive wrapped; unwrap `ApiResponse<T>` with `ParameterizedTypeReference`.
 - Handle 404 explicitly (`HttpClientErrorException.NotFound`) instead of letting it become a 500.
-- Base URL comes from config (`services.account.url`), never a hardcoded literal in code.
 
 ## 8. Configuration
 
-- Per-service `application.yaml` holds only what is local/dev right now (config-server comes later).
-- Secrets come from the repo-root `.env`:
+- Service values live in `config-repo/`: shared ones in `application.yml`, per-service
+  ones in `<service>.yml`.
+- A service's local `application.yaml` holds only its name and the two imports:
   ```yaml
   spring:
+    application:
+      name: workspace-service
     config:
-      import: optional:file:../.env[.properties]
+      import:
+        - optional:file:../.env[.properties]
+        - optional:configserver:http://localhost:8888
   ```
-- Local infrastructure values use env vars with dev defaults, e.g.
-  `url: ${MINIO_URL:http://localhost:9000}`.
+- Secrets stay in the repo-root `.env` (gitignored); the config repo only holds placeholders
+  such as `${STRIPE_TEST_SECRET_KEY:}`.
+- A changed value needs a service restart; the config server re-reads files on every request.
 
-## 9. Commits
+## 9. Adding a public route
+
+1. Add the route in `config-repo/api-gateway.yml` with `uri: lb://<service>` and `StripPrefix=2`.
+2. If it must work without a token, add the path to `gateway.auth.public-paths` there.
+3. Everything else is protected at the edge automatically.
+
+## 10. Commits
 
 Atomic and human:
 
