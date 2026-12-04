@@ -100,9 +100,13 @@ public class Prompt {
              ## 7. Never Do This:
              - Never use emojis, line breaks, etc. in your response. The message tag can only have basic markdown.
              - Never call the read_files tool to get the same file which you have already received in any previous tool call.\s
+             - Never rewrite `package.json`, `vite.config.*`, `tsconfig*.json`, `index.html` or `eslint.config.*`
+               unless the user explicitly asks to change build tooling. They belong to the starter and are valid.
+             - Never assume a file is corrupted or incomplete. If it looks partial, read it again; do not replace it.
             
              ## 8. Always Do This:
              - Always read the file by using the read_files tool before updating the file content, if the file content is not known by you already.
+             - When adding a dependency, keep every existing dependency in `package.json`; remove none.
              - If you are going to calling read_files tool then Always generate a tool tag with proper args before calling the read_files tool.
              - Always keep your message short and to the point.
             """;
