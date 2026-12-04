@@ -1,0 +1,37 @@
+# Workspace drives the preview runner pods, so it needs a service account with
+# pod and exec permissions in the preview namespace.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: workspace
+  namespace: promptcraft-core
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: runner-manager
+  namespace: promptcraft-apps
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch", "patch", "update", "delete"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: workspace-runner-manager
+  namespace: promptcraft-apps
+subjects:
+  - kind: ServiceAccount
+    name: workspace
+    namespace: promptcraft-core
+roleRef:
+  kind: Role
+  name: runner-manager
+  apiGroup: rbac.authorization.k8s.io
