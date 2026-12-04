@@ -13,5 +13,5 @@ reference/
 # local secrets
 .env
 
-# local research notes, not shared
-resources/
+# local research notes, not shared (repo root only)
+/resources/
