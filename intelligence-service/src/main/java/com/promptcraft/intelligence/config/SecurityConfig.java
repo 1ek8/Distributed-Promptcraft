@@ -27,7 +27,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                     // SSE responses complete through an async dispatch; authorization for
                     // the stream is enforced eagerly inside AIGenerationServiceImpl.
-                    .requestMatchers("/chat/stream").permitAll()
+                    .requestMatchers("/chat/stream", "/actuator/health").permitAll()
                     .anyRequest().authenticated())
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();

@@ -4,9 +4,9 @@ server:
 spring:
   application:
     name: config-service
-  # Native backend: serve files from the repository instead of a git server.
+  # Native backend by default; the k8s profile overrides it with the git repo.
   profiles:
-    active: native
+    default: native
   cloud:
     config:
       server:

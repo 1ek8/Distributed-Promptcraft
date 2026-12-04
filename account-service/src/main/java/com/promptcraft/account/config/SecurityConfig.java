@@ -31,7 +31,7 @@ public class SecurityConfig {
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                     // signup/login and payment webhooks are called without a JWT
-                    .requestMatchers("/auth/**", "/webhooks/**").permitAll()
+                    .requestMatchers("/auth/**", "/webhooks/**", "/actuator/health").permitAll()
                     .anyRequest().authenticated()
             )
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
