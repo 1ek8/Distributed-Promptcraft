@@ -112,6 +112,9 @@ Last updated: 2026-12-03 (gateway tested, docs consolidated).
 | Config served by a config server, not Postgres | datasource credentials are themselves config; deploy-time values do not belong with runtime data |
 | Config server is replaceable by k8s ConfigMaps/Secrets | a learning/standardisation choice at this size, not a hard requirement |
 | Consumers fetch config at startup | applying a change means a restart, or `/actuator/refresh` for `@RefreshScope` values |
+| Preview host is `project-<id>.localhost:8090` locally | there is no wildcard DNS in dev; browsers resolve `*.localhost` to this machine |
+| A deploy fails if the route or dev server is missing | a URL that opens to a 502 is worse than an error |
+| The model may not rewrite build tooling | a rewritten `package.json` once dropped `@vitejs/plugin-react` and broke Vite |
 | Failures answered, not thrown | a failed write is a business result the producer must see, not a reason to replay forever |
 | Failed reply allowed to throw | offset stays uncommitted; the replay hits the duplicate branch and answers again |
 | Only the first reply counts | replies can repeat; an event that already left PENDING ignores later ones |

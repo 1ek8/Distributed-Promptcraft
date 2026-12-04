@@ -30,5 +30,7 @@ minio:
 app:
   preview:
     namespace: promptcraft-apps
-    domain: appforge.preview.byaniket.site
+    # Locally browsers resolve *.localhost to this machine; Kubernetes overrides
+    # this with the real domain through PREVIEW_DOMAIN.
+    domain: ${PREVIEW_DOMAIN:localhost}
     proxy-port: 8090
