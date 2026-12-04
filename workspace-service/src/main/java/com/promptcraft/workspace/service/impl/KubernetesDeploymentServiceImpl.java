@@ -128,9 +128,13 @@ public class KubernetesDeploymentServiceImpl implements DeploymentService {
 
         if (output.contains("READY")) {
             log.info("Dev server for project {} is responding on port {}", projectId, DEV_SERVER_PORT);
-        } else {
-            log.warn("Dev server for project {} did not respond in time. Last log lines:\n{}", projectId, output);
+            return;
         }
+
+        // Returning success here would show a URL that opens to a 502.
+        log.error("Dev server for project {} did not respond in time. Last log lines:\n{}", projectId, output);
+        throw new IllegalStateException(
+                "The preview server did not start for project " + projectId + ": " + output);
     }
 
     private void registerRoute(String domain, String podName) {
@@ -139,15 +143,19 @@ public class KubernetesDeploymentServiceImpl implements DeploymentService {
         String podIp = (pod != null && pod.getStatus() != null) ? pod.getStatus().getPodIP() : null;
 
         if (podIp == null) {
-            log.warn("Pod {} has no IP yet, preview route for {} was not registered", podName, domain);
-            return;
+            throw new IllegalStateException(
+                    "Pod " + podName + " has no IP yet; preview route was not registered");
         }
 
         try {
             redisTemplate.opsForValue().set("route:" + domain, podIp + ":" + DEV_SERVER_PORT, ROUTE_TTL);
             log.info("Registered preview route {} -> {}:{}", domain, podIp, DEV_SERVER_PORT);
         } catch (Exception e) {
+            // A deploy without a route is not a successful deploy: the URL would
+            // open to a 404 (or not resolve at all). Surface it instead of lying.
             log.error("Could not register preview route for {}: {}", domain, e.getMessage());
+            throw new IllegalStateException(
+                    "Preview route could not be registered; is Redis reachable?", e);
         }
     }
 
