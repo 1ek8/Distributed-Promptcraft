@@ -27,6 +27,8 @@ picking this up after a context reset, read in this order:
   carries the file-write saga.
 - **Auth:** stateless JWT. Account issues it, the gateway rejects bad tokens at the edge, and
   each service validates again.
+- **Frontend:** separate repo (`project-companion`); it calls `VITE_API_URL`, defaulting to
+  `http://localhost:8080/api/v1`.
 - **Response shape:** every response is wrapped in `ApiResponse` (`{ data, timeStamp, error }`).
 - **Cross-service calls:** by service name through Eureka (`lb://account-service`), with the
   caller's JWT forwarded (`JwtForwardingInterceptor`).

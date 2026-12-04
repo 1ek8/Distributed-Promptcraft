@@ -72,7 +72,8 @@ Last updated: 2026-12-03 (gateway tested, docs consolidated).
 3. ~~api-gateway~~ — done: routes, edge JWT, CORS, request ids, SSE passthrough.
 4. ~~config-service + discovery-service~~ — done: native config repo, Eureka registration,
    `lb://` clients. Remaining: k8s profile and the manifests phase.
-5. **Frontend integration** — `VITE_API_URL` → gateway, paths `/api/v1/...`, nginx container.
+5. ~~Frontend integration~~ — local done: `VITE_API_URL` → gateway, paths `/api/v1/<service>/...`.
+   Remaining for Kubernetes: build the frontend image and serve it with nginx.
 6. **k8s manifests for v2** — namespaces, stateful deps, deployments + probes, ingress,
    network policies, runner pool, proxy. (The currently running kind cluster uses **v1's**
    manifests; v2 has none yet.)
