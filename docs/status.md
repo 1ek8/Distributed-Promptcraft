@@ -130,6 +130,9 @@ Last updated: 2026-12-03 (gateway tested, docs consolidated).
 - **No poison-message handling**: a record that cannot be deserialized (for example one produced
   without the JsonSerializer type header) is retried indefinitely and blocks its partition.
   A bounded error handler plus a dead-letter topic is the fix.
+- **Preview readiness only checks HTTP 200**: Vite can answer 200 while a CSS or JS transform
+  fails (for example a missing dependency), so the browser still shows an error overlay even
+  though the deploy succeeded. Fetching the entry modules during the check would catch it.
 - **JWT forwarding only works on request threads**; the saga consumer runs inside workspace and
   calls the storage service directly, so it needs no token.
 - **No `Preview` entity/repository**; deploy state lives in pod labels + Redis only.
