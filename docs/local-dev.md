@@ -128,6 +128,23 @@ curl -sN -m 180 -X POST localhost:8080/api/v1/intelligence/chat/stream \
   -w "ttfb=%{time_starttransfer}s total=%{time_total}s\n"
 ```
 
+## Preview troubleshooting
+
+The preview page opens but shows a Vite error overlay or stays blank:
+
+1. Read the dev server log inside the project's runner pod:
+   ```bash
+   POD=$(kubectl -n promptcraft-apps get pods -l project-id=<id> -o jsonpath='{.items[0].metadata.name}')
+   kubectl -n promptcraft-apps exec "$POD" -c runner -- tail -n 50 /app/dev.log
+   ```
+2. `Can't resolve '<package>'` means the project imports it but the generated
+   `package.json` does not list it (the model once dropped `daisyui`, which
+   `src/index.css` uses). Add the package, delete the runner pod so a fresh
+   deploy re-syncs and reinstalls, then deploy again.
+3. Remember the readiness check only asks Vite for the page; a failed CSS or JS
+   transform still answers 200, so the deploy can be "successful" while the
+   browser shows the overlay.
+
 ## Smoke tests
 
 ```bash
