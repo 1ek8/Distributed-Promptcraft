@@ -40,13 +40,17 @@ public class RestClientConfig {
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(Duration.ofMillis(readTimeoutMs));
 
-        return builder
+        RestClient.Builder client = builder
                 .baseUrl(accountUrl)
                 .requestFactory(requestFactory)
-                // Only this client is load balanced. Annotating the shared builder
-                // would also route Eureka's own client through the balancer.
-                .requestInterceptor(loadBalancerInterceptor)
-                .requestInterceptor(new JwtForwardingInterceptor())
-                .build();
+                .requestInterceptor(new JwtForwardingInterceptor());
+
+        // lb:// needs the registry; a plain http://host is Kubernetes DNS and
+        // must not be sent through the load balancer.
+        if (accountUrl.startsWith("lb://")) {
+            client = client.requestInterceptor(loadBalancerInterceptor);
+        }
+
+        return client.build();
     }
 }
