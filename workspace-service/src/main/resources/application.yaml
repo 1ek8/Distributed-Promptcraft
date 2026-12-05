@@ -6,4 +6,4 @@ spring:
     # Optional so a stopped config server does not hide the real error.
     import:
       - optional:file:../.env[.properties]
-      - optional:configserver:http://localhost:8888
+      - optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
