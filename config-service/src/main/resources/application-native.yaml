@@ -1,0 +1,7 @@
+spring:
+  cloud:
+    config:
+      server:
+        native:
+          # Relative to the config-service module, which is how it is started locally.
+          search-locations: ${CONFIG_REPO_PATH:file:../config-repo}

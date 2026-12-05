@@ -7,15 +7,12 @@ spring:
   # Native backend by default; the k8s profile overrides it with the git repo.
   profiles:
     default: native
-  cloud:
-    config:
-      server:
-        native:
-          # Relative to the config-service module, which is how it is started locally.
-          search-locations: ${CONFIG_REPO_PATH:file:../config-repo}
-
 management:
   endpoints:
     web:
       exposure:
         include: health,info
+  health:
+    config:
+      # The repository health check clones git and fails readiness while it runs.
+      enabled: false
