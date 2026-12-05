@@ -45,6 +45,8 @@ Last updated: 2026-12-03 (gateway tested, docs consolidated).
 | `bdddf5d` | SSE streaming through the gateway |
 | `59e8e51` | gateway auth and request-id tests, no server needed |
 | (docs) | README, architecture, conventions and runbook consolidated |
+| `3ac124d` | kubernetes manifests, jib images, k8s config profile |
+| `95f961e`..`b93a38c` | config/URL/load-balancer/probe fixes found on kind |
 
 ## Done
 
@@ -74,9 +76,9 @@ Last updated: 2026-12-03 (gateway tested, docs consolidated).
    `lb://` clients. Remaining: k8s profile and the manifests phase.
 5. ~~Frontend integration~~ — local done: `VITE_API_URL` → gateway, paths `/api/v1/<service>/...`.
    Remaining for Kubernetes: build the frontend image and serve it with nginx.
-6. **k8s manifests for v2** — namespaces, stateful deps, deployments + probes, ingress,
-   network policies, runner pool, proxy. (The currently running kind cluster uses **v1's**
-   manifests; v2 has none yet.)
+6. **k8s manifests for v2** — in progress. Backend runs on kind: config server, three
+   services and gateway are healthy, and a chat with a file edit completes the Kafka saga.
+   Remaining: the frontend image, ingress, and network policies.
 7. **GKE** — Artifact Registry, cluster, ingress/TLS/DNS, secrets.
 8. **CI/CD** — Jib build/push, Workload Identity Federation, per-service path filters, rollout.
 9. **Hardening** — transactional outbox, poison-message handling, plan caching,
@@ -141,7 +143,7 @@ Last updated: 2026-12-03 (gateway tested, docs consolidated).
   leaves the service without a datasource, so the failure is late and indirect.
 - **Eureka is local-dev only**; Kubernetes Service DNS will replace it, so DiscoveryClient
   code should stay limited to the `lb://` URLs.
-- **k8s manifests not in v2**; local cluster still runs v1's.
+- **Frontend image not built**; `k8s/frontend.yaml` exists but the app is still served by Vite.
 
 ## How to resume after a context reset
 

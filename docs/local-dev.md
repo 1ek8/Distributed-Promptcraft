@@ -128,6 +128,51 @@ curl -sN -m 180 -X POST localhost:8080/api/v1/intelligence/chat/stream \
   -w "ttfb=%{time_starttransfer}s total=%{time_total}s\n"
 ```
 
+## Kubernetes (kind)
+
+The services can also run inside the local kind cluster. Postgres, MinIO and
+Kafka stay on the host; pods reach them through `host.docker.internal`.
+
+Build and load one image per service (Apple Silicon needs the platform flag):
+
+```bash
+cd account-service
+./mvnw -DskipTests compile jib:dockerBuild -Djib.from.platforms=linux/arm64
+kind load docker-image promptcraft/account-service:dev --name promptcraft
+```
+
+Repeat for `workspace-service`, `intelligence-service`, `config-service` and
+`api-gateway` (always `compile` before `jib:dockerBuild`; Jib packages
+`target/classes` and does not compile for you).
+
+Create the secret once, values from `.env`:
+
+```bash
+kubectl -n promptcraft-core create secret generic promptcraft-secrets \
+  --from-literal=JWT_SECRET='my-jwt-secret-key-which-is-hopefully-256-bits-long' \
+  --from-literal=DB_PASSWORD='password' \
+  --from-literal=STRIPE_TEST_SECRET_KEY='...' \
+  --from-literal=STRIPE_WEBHOOK_SECRET='...' \
+  --from-literal=OPENCODE_API_KEY='...' \
+  --from-literal=MINIO_ACCESS_KEY='minioadmin' \
+  --from-literal=MINIO_SECRET_KEY='minioadmin123'
+```
+
+Apply and reach the gateway:
+
+```bash
+kubectl apply -f k8s/namespace.yaml -f k8s/rbac.yaml
+kubectl apply -f k8s/config-service.yaml -f k8s/account-service.yaml \
+  -f k8s/workspace-service.yaml -f k8s/intelligence-service.yaml -f k8s/api-gateway.yaml
+kubectl -n promptcraft-core get pods
+kubectl -n promptcraft-core port-forward svc/api-gateway 8081:80
+curl localhost:8081/actuator/health
+```
+
+Inside the cluster the services use `http://<service>` names, Eureka is off, and
+configuration comes from the git config repository. The frontend image is not
+built yet; its manifest is in `k8s/frontend.yaml`.
+
 ## Preview troubleshooting
 
 The preview page opens but shows a Vite error overlay or stays blank:
