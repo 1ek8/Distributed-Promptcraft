@@ -170,8 +170,21 @@ curl localhost:8081/actuator/health
 ```
 
 Inside the cluster the services use `http://<service>` names, Eureka is off, and
-configuration comes from the git config repository. The frontend image is not
-built yet; its manifest is in `k8s/frontend.yaml`.
+configuration comes from the git config repository.
+
+### Ingress
+
+The kind ingress controller needs the node label once:
+
+```bash
+kubectl label node promptcraft-control-plane ingress-ready=true
+kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.11.1/deploy/static/provider/kind/deploy.yaml
+kubectl apply -f k8s/ingress.yaml
+kubectl -n ingress-nginx port-forward svc/ingress-nginx-controller 8080:80
+```
+
+Send requests with `Host: promptcraft.local` (or add `127.0.0.1 promptcraft.local`
+to `/etc/hosts`): `/` goes to the frontend image and `/api` to the gateway.
 
 ## Preview troubleshooting
 
