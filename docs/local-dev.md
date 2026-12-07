@@ -186,6 +186,12 @@ kubectl -n ingress-nginx port-forward svc/ingress-nginx-controller 8080:80
 Send requests with `Host: promptcraft.local` (or add `127.0.0.1 promptcraft.local`
 to `/etc/hosts`): `/` goes to the frontend image and `/api` to the gateway.
 
+### Network policies
+
+`k8s/network-policies.yaml` denies ingress by default and allows only the traffic
+the services need. Kind's CNI accepts but does not enforce policies; GKE does
+when network policy is enabled.
+
 ## Preview troubleshooting
 
 The preview page opens but shows a Vite error overlay or stays blank:

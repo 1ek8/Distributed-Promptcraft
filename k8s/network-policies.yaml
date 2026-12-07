@@ -1,0 +1,158 @@
+# Traffic rules for the core namespace.
+#
+# Kind's default CNI (kindnet) accepts these objects but does not enforce them;
+# GKE does with network policy enabled. Egress is left open because the pods talk
+# to Postgres, MinIO, Kafka and the AI provider outside the cluster.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: promptcraft-core
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+---
+# The UI is only reached through the ingress controller.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: frontend-ingress
+  namespace: promptcraft-core
+spec:
+  podSelector:
+    matchLabels:
+      app: frontend
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 80
+---
+# The gateway is called by the frontend's nginx proxy and by the ingress.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-gateway-ingress
+  namespace: promptcraft-core
+spec:
+  podSelector:
+    matchLabels:
+      app: api-gateway
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: frontend
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+# Every service fetches its configuration at startup.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: config-service-ingress
+  namespace: promptcraft-core
+spec:
+  podSelector:
+    matchLabels:
+      app: config-service
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values:
+                  - account-service
+                  - workspace-service
+                  - intelligence-service
+                  - api-gateway
+      ports:
+        - protocol: TCP
+          port: 8888
+---
+# Workspace and intelligence ask account for plans and token limits.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: account-service-ingress
+  namespace: promptcraft-core
+spec:
+  podSelector:
+    matchLabels:
+      app: account-service
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values:
+                  - api-gateway
+                  - workspace-service
+                  - intelligence-service
+      ports:
+        - protocol: TCP
+          port: 9050
+---
+# Intelligence reads projects and files through workspace.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: workspace-service-ingress
+  namespace: promptcraft-core
+spec:
+  podSelector:
+    matchLabels:
+      app: workspace-service
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values:
+                  - api-gateway
+                  - intelligence-service
+      ports:
+        - protocol: TCP
+          port: 9020
+---
+# Only the gateway exposes chat and usage to clients.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: intelligence-service-ingress
+  namespace: promptcraft-core
+spec:
+  podSelector:
+    matchLabels:
+      app: intelligence-service
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: api-gateway
+      ports:
+        - protocol: TCP
+          port: 9030
