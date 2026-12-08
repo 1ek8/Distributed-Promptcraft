@@ -34,3 +34,19 @@ GCE disks contain `lost+found`, which Postgres and Kafka refuse to use directly,
 so Postgres writes to `.../pgdata` and Kafka to `/var/lib/kafka/data/kafka`.
 The MinIO image is mirrored into this project's Artifact Registry because the
 Docker Hub tags are not available.
+
+## Application services
+
+Images are built for amd64 and pushed directly (no local docker needed):
+
+```bash
+cd account-service
+./mvnw -DskipTests compile jib:build \
+  -Djib.from.platforms=linux/amd64 \
+  -Djib.to.image=us-central1-docker.pkg.dev/promptcraft-gke-1ek8/promptcraft/account-service:gke
+```
+
+Then apply `k8s/gke/services.yaml`. The services use the `gke` profile from the
+config repository, which points at `postgres`, `minio`, `kafka` and `redis`.
+The one-node pool did not have enough CPU for every request, so the pool runs two
+nodes.
