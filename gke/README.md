@@ -50,3 +50,15 @@ Then apply `k8s/gke/services.yaml`. The services use the `gke` profile from the
 config repository, which points at `postgres`, `minio`, `kafka` and `redis`.
 The one-node pool did not have enough CPU for every request, so the pool runs two
 nodes.
+
+## Previews
+
+`k8s/gke/preview.yaml` exposes a wildcard proxy on a LoadBalancer and the
+workspace creates one pod per preview: an init container mirrors the project
+from MinIO, then the runner installs and starts Vite. The route lives in Redis as
+`route:<host> -> <pod>:5173`.
+
+The proxy IP is turned into a working hostname with sslip.io, so
+`<project>.<ip-with-dashes>.sslip.io` resolves to the proxy without DNS access.
+Set `PREVIEW_DOMAIN` and `PROXY_PORT` in the `preview-config` ConfigMap after the
+proxy gets its IP.

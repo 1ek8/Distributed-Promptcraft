@@ -129,9 +129,10 @@ spec:
       labels:
         app: workspace-service
     spec:
+      serviceAccountName: workspace
       containers:
         - name: workspace-service
-          image: us-central1-docker.pkg.dev/promptcraft-gke-1ek8/promptcraft/workspace-service:gke
+          image: us-central1-docker.pkg.dev/promptcraft-gke-1ek8/promptcraft/workspace-service:gke5
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 9020
@@ -158,6 +159,12 @@ spec:
             - name: MINIO_SECRET_KEY
               valueFrom:
                 secretKeyRef: { name: promptcraft-secrets, key: MINIO_SECRET_KEY }
+            - name: PREVIEW_DOMAIN
+              valueFrom:
+                configMapKeyRef: { name: preview-config, key: PREVIEW_DOMAIN }
+            - name: PROXY_PORT
+              valueFrom:
+                configMapKeyRef: { name: preview-config, key: PROXY_PORT }
           resources:
             requests: { cpu: 100m, memory: 256Mi }
             limits: { cpu: "500m", memory: 768Mi }
