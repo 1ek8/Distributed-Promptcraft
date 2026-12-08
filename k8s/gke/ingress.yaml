@@ -1,0 +1,26 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: promptcraft
+  namespace: promptcraft-core
+  annotations:
+    kubernetes.io/ingress.class: "gce"
+    kubernetes.io/ingress.global-static-ip-name: "promptcraft-ip"
+spec:
+  tls:
+    - hosts:
+        - 136.81.8.58.sslip.io
+      secretName: promptcraft-tls
+  rules:
+    - host: 136.81.8.58.sslip.io
+      http:
+        paths:
+          # The frontend's nginx also proxies /api to the gateway, so one
+          # backend serves both the UI and the API on the same origin.
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80

@@ -62,3 +62,26 @@ The proxy IP is turned into a working hostname with sslip.io, so
 `<project>.<ip-with-dashes>.sslip.io` resolves to the proxy without DNS access.
 Set `PREVIEW_DOMAIN` and `PROXY_PORT` in the `preview-config` ConfigMap after the
 proxy gets its IP.
+
+## Ingress and TLS
+
+A global static address keeps the entry point stable:
+
+```bash
+gcloud compute addresses create promptcraft-ip --global
+gcloud compute addresses describe promptcraft-ip --global --format='value(address)'
+```
+
+`k8s/gke/ingress.yaml` points the host `<ip>.sslip.io` at the frontend service,
+which also proxies `/api` to the gateway. The frontend service must be NodePort
+because GCE ingress does not use ClusterIP backends without NEGs.
+
+TLS uses a self-signed certificate because the hostname is not ours to validate:
+
+```bash
+openssl req -x509 -newkey rsa:2048 -nodes -keyout tls.key -out tls.crt -days 365 \
+  -subj "/CN=<ip>.sslip.io" -addext "subjectAltName=DNS:<ip>.sslip.io"
+kubectl -n promptcraft-core create secret tls promptcraft-tls --cert=tls.crt --key=tls.key
+```
+
+With a real domain a Google-managed certificate replaces this.

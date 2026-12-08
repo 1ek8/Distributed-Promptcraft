@@ -355,6 +355,8 @@ metadata:
   name: frontend
   namespace: promptcraft-core
 spec:
+  # GCE ingress requires NodePort for a non-NEG backend.
+  type: NodePort
   selector:
     app: frontend
   ports:
