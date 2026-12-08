@@ -85,3 +85,27 @@ kubectl -n promptcraft-core create secret tls promptcraft-tls --cert=tls.crt --k
 ```
 
 With a real domain a Google-managed certificate replaces this.
+
+## Secrets
+
+Secret Manager holds the values; nothing secret is in git:
+
+```
+promptcraft-jwt-secret
+promptcraft-db-password
+promptcraft-stripe-secret
+promptcraft-stripe-webhook
+promptcraft-opencode-key
+promptcraft-minio-access
+promptcraft-minio-secret
+```
+
+Sync them into the Kubernetes secrets the pods read at startup:
+
+```bash
+./gke/sync-secrets.sh
+```
+
+It writes `promptcraft-secrets` in `promptcraft-core` and `minio-creds` in
+`promptcraft-apps`. Re-run after rotating a value, then restart the deployments
+that consume it.
