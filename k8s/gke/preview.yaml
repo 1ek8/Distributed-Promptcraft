@@ -29,7 +29,7 @@ spec:
             - name: REDIS_URL
               value: redis://redis.promptcraft-core.svc.cluster.local:6379
           resources:
-            requests: { cpu: 100m, memory: 128Mi }
+            requests: { cpu: 10m, memory: 64Mi }
             limits: { cpu: 300m, memory: 256Mi }
           readinessProbe:
             tcpSocket: { port: 80 }

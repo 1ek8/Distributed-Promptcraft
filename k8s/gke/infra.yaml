@@ -60,7 +60,7 @@ spec:
             - name: init
               mountPath: /docker-entrypoint-initdb.d
           resources:
-            requests: { cpu: 100m, memory: 256Mi }
+            requests: { cpu: 25m, memory: 128Mi }
             limits: { cpu: "500m", memory: 1Gi }
           readinessProbe:
             exec:
@@ -139,7 +139,7 @@ spec:
             - name: data
               mountPath: /data
           resources:
-            requests: { cpu: 100m, memory: 256Mi }
+            requests: { cpu: 25m, memory: 128Mi }
             limits: { cpu: "500m", memory: 512Mi }
           readinessProbe:
             httpGet:
@@ -248,7 +248,7 @@ spec:
             - name: data
               mountPath: /var/lib/kafka/data
           resources:
-            requests: { cpu: 250m, memory: 512Mi }
+            requests: { cpu: 100m, memory: 512Mi }
             limits: { cpu: "1", memory: 1536Mi }
       volumes:
         - name: data
@@ -292,7 +292,7 @@ spec:
           ports:
             - containerPort: 6379
           resources:
-            requests: { cpu: 50m, memory: 64Mi }
+            requests: { cpu: 10m, memory: 32Mi }
             limits: { cpu: 200m, memory: 256Mi }
           readinessProbe:
             exec:
