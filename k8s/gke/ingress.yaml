@@ -9,10 +9,10 @@ metadata:
 spec:
   tls:
     - hosts:
-        - 136.81.8.58.sslip.io
-      secretName: promptcraft-tls
+        - promptcraft.byaniket.site
+      secretName: promptcraft-origin-tls
   rules:
-    - host: 136.81.8.58.sslip.io
+    - host: promptcraft.byaniket.site
       http:
         paths:
           # The frontend's nginx also proxies /api to the gateway, so one

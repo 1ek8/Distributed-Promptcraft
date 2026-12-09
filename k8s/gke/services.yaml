@@ -24,7 +24,7 @@ spec:
             - name: SPRING_PROFILES_ACTIVE
               value: k8s
           resources:
-            requests: { cpu: 100m, memory: 256Mi }
+            requests: { cpu: 25m, memory: 128Mi }
             limits: { cpu: "500m", memory: 512Mi }
           readinessProbe:
             httpGet: { path: /actuator/health, port: 8888 }
@@ -88,8 +88,10 @@ spec:
             - name: STRIPE_WEBHOOK_SECRET
               valueFrom:
                 secretKeyRef: { name: promptcraft-secrets, key: STRIPE_WEBHOOK_SECRET }
+            - name: FRONTEND_URL
+              value: https://promptcraft.byaniket.site/
           resources:
-            requests: { cpu: 100m, memory: 256Mi }
+            requests: { cpu: 25m, memory: 128Mi }
             limits: { cpu: "500m", memory: 768Mi }
           readinessProbe:
             httpGet: { path: /account/actuator/health, port: 9050 }
@@ -166,7 +168,7 @@ spec:
               valueFrom:
                 configMapKeyRef: { name: preview-config, key: PROXY_PORT }
           resources:
-            requests: { cpu: 100m, memory: 256Mi }
+            requests: { cpu: 25m, memory: 128Mi }
             limits: { cpu: "500m", memory: 768Mi }
           readinessProbe:
             httpGet: { path: /workspace/actuator/health, port: 9020 }
@@ -233,7 +235,7 @@ spec:
               valueFrom:
                 secretKeyRef: { name: promptcraft-secrets, key: OPENCODE_API_KEY }
           resources:
-            requests: { cpu: 100m, memory: 384Mi }
+            requests: { cpu: 50m, memory: 256Mi }
             limits: { cpu: "1", memory: 1Gi }
           readinessProbe:
             httpGet: { path: /intelligence/actuator/health, port: 9030 }
@@ -294,7 +296,7 @@ spec:
               valueFrom:
                 secretKeyRef: { name: promptcraft-secrets, key: JWT_SECRET }
           resources:
-            requests: { cpu: 100m, memory: 256Mi }
+            requests: { cpu: 25m, memory: 128Mi }
             limits: { cpu: "500m", memory: 512Mi }
           readinessProbe:
             httpGet: { path: /actuator/health, port: 8080 }
@@ -341,7 +343,7 @@ spec:
           ports:
             - containerPort: 80
           resources:
-            requests: { cpu: 50m, memory: 64Mi }
+            requests: { cpu: 10m, memory: 32Mi }
             limits: { cpu: 200m, memory: 128Mi }
           readinessProbe:
             httpGet: { path: /, port: 80 }
