@@ -1,6 +1,6 @@
 # Status, roadmap and decisions
 
-Last updated: 2026-12-03 (gateway tested, docs consolidated).
+Last updated: 2026-12-10 (running on GKE behind promptcraft.byaniket.site).
 
 ## Commit history (newest last)
 
@@ -47,6 +47,9 @@ Last updated: 2026-12-03 (gateway tested, docs consolidated).
 | (docs) | README, architecture, conventions and runbook consolidated |
 | `3ac124d` | kubernetes manifests, jib images, k8s config profile |
 | `95f961e`..`b93a38c` | config/URL/load-balancer/probe fixes found on kind |
+| (gke) | GKE cluster, registry, stateful services, app services, previews, ingress |
+| (domain) | promptcraft.byaniket.site behind Cloudflare, origin certificate, worker entry |
+| (netpol) | GKE network policies for app, stateful services and previews |
 
 ## Done
 
@@ -64,6 +67,10 @@ Last updated: 2026-12-03 (gateway tested, docs consolidated).
       CONFIRMED/FAILED; duplicate-delivery and failure branches covered by unit tests
 - [x] Config server, Eureka discovery, load-balanced clients, reactive gateway with edge auth
 - [x] Gateway tests that run without any infrastructure; docs consolidated for handover
+- [x] GKE deployment: cluster, Artifact Registry, stateful services, app services, previews,
+      ingress with a Cloudflare Origin certificate, and the Cloudflare Worker entry
+- [x] GKE network policies (Calico) covering app, stateful and preview traffic
+- [x] Frontend image built and served by nginx inside the cluster
 
 ## Next (in order)
 
@@ -74,15 +81,15 @@ Last updated: 2026-12-03 (gateway tested, docs consolidated).
 3. ~~api-gateway~~ — done: routes, edge JWT, CORS, request ids, SSE passthrough.
 4. ~~config-service + discovery-service~~ — done: native config repo, Eureka registration,
    `lb://` clients. Remaining: k8s profile and the manifests phase.
-5. ~~Frontend integration~~ — local done: `VITE_API_URL` → gateway, paths `/api/v1/<service>/...`.
-   Remaining for Kubernetes: build the frontend image and serve it with nginx.
-6. **k8s manifests for v2** — in progress. Backend runs on kind: config server, three
-   services and gateway are healthy, and a chat with a file edit completes the Kafka saga.
-   Remaining: the frontend image, ingress, and network policies.
-7. **GKE** — Artifact Registry, cluster, ingress/TLS/DNS, secrets.
-8. **CI/CD** — Jib build/push, Workload Identity Federation, per-service path filters, rollout.
-9. **Hardening** — transactional outbox, poison-message handling, plan caching,
-   fail-closed limits, undeploy, cost notes.
+5. ~~Frontend integration~~ — done: local and in-cluster; nginx serves the built app.
+6. ~~k8s manifests for v2~~ — done on kind and GKE. The app runs at
+   `https://promptcraft.byaniket.site`; previews use sslip.io.
+7. **CI/CD** — GitHub Actions: build and test each service, publish images, deploy; a
+   validation workflow for the config repository.
+8. **Cost** — spot node pool, lower CPU requests, preview reaper; optional Cloudflare Tunnel
+   to replace the GCP load balancer.
+9. **Hardening** — outbox, poison messages, plan caching, fail-closed limits, preview
+   readiness, undeploy, zip download, saga integration test.
 
 ## Decisions log
 
@@ -143,7 +150,13 @@ Last updated: 2026-12-03 (gateway tested, docs consolidated).
   leaves the service without a datasource, so the failure is late and indirect.
 - **Eureka is local-dev only**; Kubernetes Service DNS will replace it, so DiscoveryClient
   code should stay limited to the `lb://` URLs.
-- **Frontend image not built**; `k8s/frontend.yaml` exists but the app is still served by Vite.
+- **Cloudflare's 100-second proxy limit** cuts a synchronous preview deploy on a cold pod:
+  the client sees 524 while the workspace finishes and registers the route. An async deploy
+  with a status endpoint is the fix.
+- **Node pool is one on-demand node**; spot instances and lower requests are not applied yet.
+- **Previews use sslip.io**; a wildcard subdomain needs a paid or ACME certificate.
+- **Network policies allow probes from `10.128.0.0/20`** (the node subnet); update if the
+  cluster subnet changes.
 
 ## How to resume after a context reset
 

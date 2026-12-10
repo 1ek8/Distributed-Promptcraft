@@ -72,19 +72,33 @@ gcloud compute addresses create promptcraft-ip --global
 gcloud compute addresses describe promptcraft-ip --global --format='value(address)'
 ```
 
-`k8s/gke/ingress.yaml` points the host `<ip>.sslip.io` at the frontend service,
-which also proxies `/api` to the gateway. The frontend service must be NodePort
-because GCE ingress does not use ClusterIP backends without NEGs.
+`k8s/gke/ingress.yaml` serves `promptcraft.byaniket.site` and points at the
+frontend service, which also proxies `/api` to the gateway. The frontend service
+must be NodePort because GCE ingress does not use ClusterIP backends without NEGs.
 
-TLS uses a self-signed certificate because the hostname is not ours to validate:
+The domain is proxied through Cloudflare. Two pieces live outside this repository:
 
-```bash
-openssl req -x509 -newkey rsa:2048 -nodes -keyout tls.key -out tls.crt -days 365 \
-  -subj "/CN=<ip>.sslip.io" -addext "subjectAltName=DNS:<ip>.sslip.io"
-kubectl -n promptcraft-core create secret tls promptcraft-tls --cert=tls.crt --key=tls.key
-```
+- a proxied A record `promptcraft` pointing at the static address,
+- an entry in the `appforge-proxy` Worker's `ORIGINS` map, because the zone's
+  wildcard route `*byaniket.site/*` otherwise answers every subdomain itself.
 
-With a real domain a Google-managed certificate replaces this.
+TLS uses a Cloudflare Origin Certificate for `promptcraft.byaniket.site`, stored
+as the secret `promptcraft-origin-tls`, with the zone in Full (strict) mode. When
+the secret changes, touch the ingress so the GCE controller rebuilds its cached
+certificate.
+
+Previews stay on sslip.io because a second-level wildcard
+(`*.preview.byaniket.site`) is not covered by Universal SSL.
+
+A cold preview deploy can take about two minutes. Cloudflare's proxy times out at 100
+seconds, so the browser may see a 524 while the workspace still finishes and registers the
+route.
+
+## Network policies
+
+`k8s/gke/network-policies.yaml` denies ingress by default, then allows the public UI and
+preview proxy, the gateway, service-to-service calls, configuration, and the stateful
+services. GKE enforces these; the kind CNI accepted them without enforcing.
 
 ## Secrets
 
